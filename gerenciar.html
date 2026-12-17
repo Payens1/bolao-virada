@@ -77,6 +77,8 @@
   .hidden { display: none !important; }
   .res-form { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 10px; align-items: end; }
   @media (max-width: 640px) { .res-form { grid-template-columns: 1fr 1fr; } .res-form .wide { grid-column: 1 / -1; } }
+  .fetch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .msg.info { background: #eaf1fd; color: #1e4fa8; }
   .res-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .rballs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 4px; }
   .rball { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 850; color: #fff;
@@ -131,7 +133,13 @@
     <section class="card" id="resultCard">
       <h2>🎯 Resultado e conferência</h2>
       <p class="sub">Depois do sorteio, digite os 6 números sorteados. A conferência de todos os jogos é automática e aparece na página dos amigos na hora. Os prêmios por jogo são opcionais (use os valores que a Caixa divulgar) para calcular quanto cada um recebe.</p>
-      <div class="res-form">
+      <div class="fetch-row">
+        <label for="resConc" style="margin:0">Concurso</label>
+        <input id="resConc" type="number" value="3100" min="1" inputmode="numeric" style="width:110px">
+        <button class="btn btn-green" id="resFetch" type="button">🔎 Buscar resultado na Caixa</button>
+      </div>
+      <div class="msg" id="fetchMsg"></div>
+      <div class="res-form" style="margin-top:12px">
         <div class="wide"><label for="resNums">Números sorteados</label><input id="resNums" placeholder="ex.: 04 15 23 38 41 57" inputmode="numeric" autocomplete="off"></div>
         <div><label for="prSena">Prêmio sena (R$)</label><input id="prSena" type="number" min="0" step="0.01" inputmode="decimal"></div>
         <div><label for="prQuina">Prêmio quina (R$)</label><input id="prQuina" type="number" min="0" step="0.01" inputmode="decimal"></div>
@@ -302,6 +310,59 @@
       v.append(per);
     }
   }
+  // busca na API da Caixa (e numa cópia da comunidade se a da Caixa falhar)
+  async function getJson(url) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const r = await fetch(url, { signal: ctl.signal, cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+  async function fetchResult(conc) {
+    const errors = [];
+    try {
+      const d = await getJson(`https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/${conc}`);
+      return { src: "Caixa", numero: d.numero, data: d.dataApuracao, dezenas: d.listaDezenas || [],
+        faixas: (d.listaRateioPremio || []).map((f) => ({ faixa: f.faixa, ganhadores: f.numeroDeGanhadores, valor: f.valorPremio })) };
+    } catch (e) { errors.push("Caixa: " + (e.name === "AbortError" ? "demorou demais" : e.message)); }
+    try {
+      const d = await getJson(`https://loteriascaixa-api.herokuapp.com/api/megasena/${conc}`);
+      return { src: "API da comunidade", numero: d.concurso, data: d.data, dezenas: d.dezenas || [],
+        faixas: (d.premiacoes || []).map((f) => ({ faixa: f.faixa, ganhadores: f.ganhadores, valor: f.valorPremio })) };
+    } catch (e) { errors.push("comunidade: " + (e.name === "AbortError" ? "demorou demais" : e.message)); }
+    if (errors.some((e) => /HTTP (404|500)/.test(e)))
+      throw new Error(`O concurso ${conc} ainda não tem resultado publicado. Se o sorteio já aconteceu, espere alguns minutos e tente de novo (ou digite à mão).`);
+    throw new Error("Não consegui buscar o resultado (" + errors.join(" · ") + "). Tente de novo em alguns minutos ou digite à mão.");
+  }
+  $("resFetch").onclick = async () => {
+    const conc = parseInt($("resConc").value, 10);
+    if (!conc) { showMsg("fetchMsg", "Informe o número do concurso.", "err"); return; }
+    const b = $("resFetch"); b.disabled = true; b.textContent = "Buscando…";
+    try {
+      const r = await fetchResult(conc);
+      if (Number(r.numero) !== conc) throw new Error(`A resposta veio do concurso ${r.numero}, não do ${conc}. O sorteio ainda não deve ter saído.`);
+      const nums = r.dezenas.map(Number);
+      if (nums.length !== 6) throw new Error(`O concurso ${conc} ainda não tem as dezenas divulgadas.`);
+      $("resNums").value = nums.map((n) => String(n).padStart(2, "0")).join(" ");
+      const ids = { 1: "prSena", 2: "prQuina", 3: "prQuadra" };
+      const desc = [];
+      let pending = false;
+      for (const f of r.faixas) {
+        if (!ids[f.faixa]) continue;
+        const v = Number(f.valor) || 0;
+        $(ids[f.faixa]).value = v > 0 ? v.toFixed(2) : "";
+        if (!v && f.ganhadores > 0) pending = true;
+        desc.push(`${7 - f.faixa} acertos: ${f.ganhadores} ganhadores${v ? " · " + brl(v) : ""}`);
+      }
+      if (!r.faixas.length) pending = true;
+      showMsg("fetchMsg", `✓ Concurso ${r.numero} (${r.data}), fonte: ${r.src}. ${desc.join(" | ")}` +
+        (pending ? " ⚠️ O rateio ainda não saiu por completo: salve agora e busque de novo mais tarde para atualizar os prêmios." : "") +
+        " Confira e clique em “Salvar resultado e conferir”.", pending ? "info" : "ok");
+    } catch (e) { showMsg("fetchMsg", e.message, "err"); }
+    finally { b.disabled = false; b.textContent = "🔎 Buscar resultado na Caixa"; }
+  };
+
   $("resSave").onclick = async () => {
     const nums = parseNums($("resNums").value);
     if (nums.length !== 6 || new Set(nums).size !== 6 || nums.some((n) => n < 1 || n > 60)) {
