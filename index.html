@@ -145,6 +145,11 @@
   .game.ok { border: 1.5px solid #9fdcbd; background: #f7fdf9; }
   .game.bad { border: 1.5px solid #f2b0b0; background: #fff8f8; }
   .game.warn { border-color: #ebc976; }
+  .game.locked { border: 1.5px solid #b9c6e8; background: #f4f7ff; }
+  .game.locked .num { background: #2f6fde; color: #fff; }
+  .game.locked input { background: #eef2fb; color: #33415f; cursor: not-allowed; border-color: #d3dcf2; }
+  .game.locked .status { color: #2f6fde; font-weight: 700; }
+  .lockmark { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 18px; }
   .game-top { display: flex; align-items: center; gap: 8px; }
   .num { flex: none; width: 32px; height: 32px; border-radius: 9px; background: #f1ede2; color: var(--muted);
          font-weight: 800; font-size: 13px; display: grid; place-items: center; }
@@ -466,7 +471,7 @@
     const text = rows[i];
     if (!text || !text.trim()) return { state: "empty", nums: [] };
     const { nums, partial } = parse(text);
-    if (locked.has(i)) return { state: "ok", nums, msg: "✓ Já registrado na Caixa" };
+    if (locked.has(i)) return { state: "ok", nums, msg: "🔒 Já jogado na Caixa · não pode mudar" };
     const bad = new Set();
     nums.forEach((n, k) => { if (n < 1 || n > 60 || nums.indexOf(n) !== k) bad.add(k); });
     if (nums.length > 6 || (nums.length >= 6 && partial)) return { state: "invalid", nums, bad, msg: "Mais de 6 números" };
@@ -516,9 +521,11 @@
       g.querySelector('[data-act="rand"]').addEventListener("click", () => { setRow(i, randomGame(i)); toast(`Jogo ${i + 1} sorteado`); });
       g.querySelector('[data-act="grid"]').addEventListener("click", () => openSheet(i));
       if (locked.has(i)) {
-        input.readOnly = true;
-        input.title = "Este jogo já foi registrado na Caixa e não pode ser trocado";
-        g.querySelectorAll(".icon-btn").forEach((b) => (b.style.visibility = "hidden"));
+        input.readOnly = true; input.tabIndex = -1;
+        input.title = "Este jogo já foi jogado na Caixa e não pode ser trocado";
+        g.querySelectorAll(".icon-btn").forEach((b) => b.remove());
+        const lk = document.createElement("span"); lk.className = "lockmark"; lk.textContent = "🔒"; lk.title = input.title;
+        g.querySelector(".game-top").appendChild(lk);
       }
       box.appendChild(g);
     }
@@ -529,7 +536,7 @@
     const g = $("games").children[i]; if (!g) return null;
     const ev = evaluate(i);
     const cls = { ok: "ok", invalid: "bad", dupOwn: "bad", conflict: "bad", partial: "warn" }[ev.state] || "";
-    g.className = "game " + cls;
+    g.className = "game " + cls + (locked.has(i) ? " locked" : "");
     const balls = g.querySelector(".balls");
     balls.innerHTML = "";
     const shown = ev.state === "empty" ? [] : ev.nums;
@@ -571,6 +578,7 @@
   }
 
   function setRow(i, text) {
+    if (locked.has(i)) { toast("Esse jogo já foi jogado na Caixa e não pode mudar"); return; }
     rows[i] = text;
     serverConflicts.delete(i);
     const input = $("games").children[i].querySelector("input");
@@ -580,6 +588,7 @@
   }
 
   function onType(i, input, e) {
+    if (locked.has(i)) { input.value = rows[i]; return; }
     rows[i] = input.value;
     serverConflicts.delete(i);
     markDirty();
@@ -648,6 +657,7 @@
   // ---------- cartela ----------
   let sheetRow = null, sheetSel = new Set();
   function openSheet(i) {
+    if (locked.has(i)) return;
     sheetRow = i;
     const { nums } = parse(rows[i]);
     sheetSel = new Set(nums.filter((n) => n >= 1 && n <= 60).slice(0, 6));
@@ -690,7 +700,7 @@
   $("fillRandom").addEventListener("click", () => {
     let n = 0;
     for (let i = 0; i < N; i++) {
-      if (!rows[i] || !rows[i].trim()) { rows[i] = randomGame(i); n++; }
+      if (!locked.has(i) && (!rows[i] || !rows[i].trim())) { rows[i] = randomGame(i); n++; }
     }
     if (!n) { toast("Não há jogos vazios"); return; }
     buildRows(); markDirty(); renderAll();
@@ -729,10 +739,46 @@
     others = new Map();
     const me = session.name ? normName(session.name) : null;
     for (const r of allList) if (normName(r.player) !== me) others.set(r.game, r.player);
+    syncLocked(allList.filter((r) => normName(r.player) === me));
     // o organizador pode ter confirmado o pagamento enquanto a página estava aberta
     const mine = allList.find((r) => normName(r.player) === me);
     if (mine && mine.paid && !(paidAt && paidGames >= savedCount)) { paidAt = paidAt || new Date().toISOString(); paidGames = savedCount; renderPix(); }
     renderPeople();
+  }
+  // o organizador marca como jogado pela extensão/gerenciamento: trava na hora, sem recarregar
+  function syncLocked(mine) {
+    if (!$("games").children.length) return;
+    const now = new Set();
+    let reverted = 0;
+    for (const r of mine) {
+      const i = r.slot - 1;
+      if (!r.registered || i < 0 || i >= N) continue;
+      now.add(i);
+      const text = r.game.split(",").join(" ");
+      if (quickKey(rows[i]) !== r.game) {
+        // volta o número que está na Caixa e tira cópias dele de outras linhas
+        rows = rows.map((t, j) => (j !== i && quickKey(t) === r.game ? "" : t));
+        rows[i] = text; reverted++;
+      }
+    }
+    const same = now.size === locked.size && [...now].every((i) => locked.has(i));
+    if (same && !reverted) return;
+    const added = [...now].filter((i) => !locked.has(i)).length;
+    locked = now;
+    const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest(".game");
+    const fi = focused ? +focused.dataset.i : -1;
+    buildRows(); saveDraft(); updateSub();
+    if (fi >= 0 && !locked.has(fi)) $("games").children[fi].querySelector("input").focus();
+    if (added) toast(`🔒 ${added} ${added === 1 ? "jogo seu foi jogado" : "jogos seus foram jogados"} na Caixa e ${added === 1 ? "ficou travado" : "ficaram travados"}`);
+  }
+  function updateSub() {
+    if (closed()) return;
+    const n = locked.size;
+    $("gamesSub").textContent = n >= N
+      ? "Todos os seus jogos já foram jogados na Caixa. Agora é torcer! 🍀"
+      : n
+        ? `${n} ${n === 1 ? "jogo já foi jogado" : "jogos já foram jogados"} na Caixa (🔒) e não ${n === 1 ? "pode" : "podem"} mais mudar. Os outros você ainda pode trocar até o bolão fechar.`
+        : "Seus jogos salvos estão abaixo. Pode trocar o que quiser até o bolão fechar ou até ser jogado na Caixa.";
   }
   const COLORS = ["#17a065", "#2f6fde", "#c9502e", "#8a4fd6", "#c98d0c", "#0e8ca0", "#d23f7a", "#4d6b2f"];
   function renderPeople() {
@@ -859,7 +905,8 @@
       ? "O bolão já fechou. Estes são os seus jogos registrados."
       : r.new
         ? `Primeira vez por aqui! Preencha seus ${N} jogos e toque em Salvar. Guarde seu PIN para voltar depois.`
-        : `Seus jogos salvos estão abaixo. Pode trocar o que quiser até o bolão fechar.`;
+        : "";
+    if (!closed() && !r.new) updateSub();
     if (draft && draft.dirty && !closed()) showMsg($("saveMsg"), "Você tinha alterações não salvas neste aparelho e elas foram recuperadas. Toque em Salvar para enviar.", "info");
     buildRows();
     $("gamesCard").scrollIntoView({ behavior: "smooth", block: "start" });
