@@ -207,8 +207,13 @@
   .sheet-foot { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 14px; }
 
   /* admin */
-  .admin-list { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: #f6f1e3; border-radius: 10px;
-                padding: 12px; max-height: 50vh; overflow: auto; white-space: pre; }
+  .admin-list { background: #f6f1e3; border-radius: 12px; padding: 6px 12px 12px; max-height: 60vh; overflow: auto; }
+  .adm-player { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-weight: 800; font-size: 14px; }
+  .adm-player span:last-child { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  .adm-game { display: flex; align-items: center; gap: 10px; padding: 5px 4px; margin: 0; font-size: 14px; color: var(--ink);
+              font-family: ui-monospace, Consolas, monospace; cursor: pointer; font-weight: 600; }
+  .adm-game input { width: 18px; height: 18px; accent-color: var(--green); }
+  .adm-game.done span { color: #8f97a8; text-decoration: line-through; }
   .hidden { display: none !important; }
   .toast { position: fixed; left: 50%; top: 16px; transform: translate(-50%, -160%); background: #0f1d33; color: #fff;
            border: 1px solid rgba(245,197,66,.4); padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 50;
@@ -317,6 +322,7 @@
     <p class="sub" id="adminSub"></p>
     <div class="tools">
       <button class="btn btn-primary" id="dlTxt" type="button">⬇ Baixar Jogos.txt</button>
+      <button class="btn btn-ghost" id="dlPending" type="button">⬇ Só os que faltam</button>
       <button class="btn btn-ghost" id="copyTxt" type="button">Copiar texto</button>
       <button class="btn btn-ghost" id="reloadAdmin" type="button">Atualizar</button>
     </div>
@@ -367,6 +373,7 @@
   let others = new Map();        // chave do jogo -> nome de quem já tem
   let allList = [];              // [{player, slot, game}]
   let serverConflicts = new Map(); // linha -> nome (vindo do servidor)
+  let locked = new Set();        // linhas com jogo já registrado na Caixa (não podem mudar)
   let dirty = false;
   let deadline = null;
 
@@ -435,6 +442,7 @@
     const text = rows[i];
     if (!text || !text.trim()) return { state: "empty", nums: [] };
     const { nums, partial } = parse(text);
+    if (locked.has(i)) return { state: "ok", nums, msg: "✓ Já registrado na Caixa" };
     const bad = new Set();
     nums.forEach((n, k) => { if (n < 1 || n > 60 || nums.indexOf(n) !== k) bad.add(k); });
     if (nums.length > 6 || (nums.length >= 6 && partial)) return { state: "invalid", nums, bad, msg: "Mais de 6 números" };
@@ -483,6 +491,11 @@
       input.addEventListener("paste", (e) => onPaste(i, e));
       g.querySelector('[data-act="rand"]').addEventListener("click", () => { setRow(i, randomGame(i)); toast(`Jogo ${i + 1} sorteado`); });
       g.querySelector('[data-act="grid"]').addEventListener("click", () => openSheet(i));
+      if (locked.has(i)) {
+        input.readOnly = true;
+        input.title = "Este jogo já foi registrado na Caixa e não pode ser trocado";
+        g.querySelectorAll(".icon-btn").forEach((b) => (b.style.visibility = "hidden"));
+      }
       box.appendChild(g);
     }
     renderAll();
@@ -577,7 +590,11 @@
     if (lines.length <= 1) return;
     e.preventDefault();
     let j = i;
-    for (const l of lines) { if (j >= N) break; rows[j] = l; serverConflicts.delete(j); j++; }
+    for (const l of lines) {
+      while (j < N && locked.has(j)) j++;
+      if (j >= N) break;
+      rows[j] = l; serverConflicts.delete(j); j++;
+    }
     buildRows(); for (let k = i; k < j; k++) tidy(k);
     markDirty(); renderAll();
     toast(`${j - i} jogos colados`);
@@ -657,7 +674,7 @@
   });
   $("clearAll").addEventListener("click", () => {
     if (!confirm("Apagar todos os números da tela? (Só vale depois de salvar)")) return;
-    rows = Array(N).fill(""); serverConflicts.clear(); buildRows(); markDirty(); renderAll();
+    rows = rows.map((t, i) => (locked.has(i) ? t : "")); serverConflicts.clear(); buildRows(); markDirty(); renderAll();
   });
 
   function markDirty() { dirty = true; saveDraft(); }
@@ -726,9 +743,13 @@
 
   async function startGames(r) {
     const saved = Array(N).fill("");
-    for (const g of r.games || []) if (g.slot >= 1 && g.slot <= N) saved[g.slot - 1] = g.game.split(",").join(" ");
+    locked = new Set();
+    for (const g of r.games || []) if (g.slot >= 1 && g.slot <= N) {
+      saved[g.slot - 1] = g.game.split(",").join(" ");
+      if (g.registered) locked.add(g.slot - 1);
+    }
     const draft = JSON.parse(localStorage.getItem(LS_DRAFT + normName(session.name)) || "null");
-    if (draft && draft.dirty && Array.isArray(draft.rows) && !closed()) {
+    if (draft && draft.dirty && Array.isArray(draft.rows) && !closed() && !locked.size) {
       rows = Array.from({ length: N }, (_, i) => draft.rows[i] || "");
       dirty = true;
     } else { rows = saved; dirty = false; }
@@ -797,26 +818,25 @@
   // Com ?admin no link a tela de entrada vira a do organizador: só pede o código.
   if (IS_ADMIN) {
     $("loginTitle").textContent = "🔑 Área do organizador";
-    $("loginSub").textContent = "Digite o código do bolão para ver todos os jogos e baixar o Jogos.txt.";
+    $("loginSub").textContent = "Digite o código do organizador (ORG-…) para ver todos os jogos, o que já foi registrado na Caixa e baixar o Jogos.txt.";
+    document.querySelector('label[for="code"]').textContent = "Código do organizador";
+    $("code").value = ""; $("code").placeholder = "ORG-XXXXXX";
     for (const id of ["name", "pin"]) { $(id).required = false; $(id).closest(".fgroup").classList.add("hidden"); }
     $("loginBtn").textContent = "Entrar como organizador";
   }
   async function adminLogin() {
     const code = $("code").value.trim();
-    if (!code) { showMsg($("loginMsg"), "Digite o código do bolão.", "err"); return; }
+    if (!code) { showMsg($("loginMsg"), "Digite o código do organizador.", "err"); return; }
     hideMsg($("loginMsg"));
-    session = { code, name: null };
-    try {
-      const chk = await rpc("bolao_login", { p_code: code, p_name: "", p_pin: "" });
-      if (!chk.ok && /código/i.test(chk.error)) throw new Error(chk.error);
-      await loadAdmin();
-    } catch (e) { showMsg($("loginMsg"), e.message, "err"); session = null; }
+    session = { admin: code, name: null };
+    try { await loadAdmin(); } catch (e) { showMsg($("loginMsg"), e.message, "err"); session = null; }
   }
   $("reloadAdmin").addEventListener("click", () => loadAdmin().catch((e) => toast(e.message)));
 
-  function buildTxt() {
+  function buildTxt(onlyPending) {
     const byPlayer = new Map();
     for (const r of allList) {
+      if (onlyPending && r.registered) continue;
       if (!byPlayer.has(r.player)) byPlayer.set(r.player, []);
       byPlayer.get(r.player).push(r.game);
     }
@@ -825,29 +845,67 @@
     return blocks.join("\r\n\r\n") + "\r\n";
   }
   async function loadAdmin() {
-    allList = await rpc("bolao_list", { p_code: session.code });
+    const r = await rpc("bolao_admin_list", { p_admin: session.admin });
+    if (!r.ok) throw new Error(r.error);
+    allList = r.games.map((g) => ({ player: g.player, slot: g.slot, game: g.game, registered: !!g.registered_at }));
     $("loginCard").classList.add("hidden");
     $("adminCard").classList.remove("hidden");
-    const people = new Set(allList.map((r) => r.player)).size;
-    $("adminSub").textContent = `${people} participantes · ${allList.length} jogos · ${brl(allList.length * PRICE)} (${brl(PRICE)} o jogo)`;
-    $("adminList").textContent = allList.length ? buildTxt() : "Nenhum jogo salvo ainda.";
+    renderAdmin();
   }
-  $("dlTxt").addEventListener("click", () => {
-    const blob = new Blob([buildTxt()], { type: "text/plain;charset=utf-8" });
+  function renderAdmin() {
+    const people = new Set(allList.map((r) => r.player)).size;
+    const done = allList.filter((r) => r.registered).length;
+    $("adminSub").textContent = `${people} participantes · ${allList.length} jogos · ${brl(allList.length * PRICE)} · ` +
+      `registrados na Caixa: ${done} de ${allList.length}`;
+    const box = $("adminList"); box.innerHTML = "";
+    if (!allList.length) { box.textContent = "Nenhum jogo salvo ainda."; return; }
+    let last = null;
+    for (const g of allList) {
+      if (g.player !== last) {
+        last = g.player;
+        const gs = allList.filter((x) => x.player === g.player);
+        const h = document.createElement("div"); h.className = "adm-player";
+        const a = document.createElement("span"); a.textContent = g.player;
+        const b = document.createElement("span");
+        b.textContent = `${gs.filter((x) => x.registered).length}/${gs.length} registrados · ${brl(gs.length * PRICE)}`;
+        h.append(a, b); box.appendChild(h);
+      }
+      const row = document.createElement("label"); row.className = "adm-game" + (g.registered ? " done" : "");
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = g.registered;
+      cb.title = "Marque quando o jogo estiver registrado na Caixa";
+      cb.addEventListener("change", async () => {
+        cb.disabled = true;
+        try {
+          const res = await rpc("bolao_mark", { p_admin: session.admin, p_game: g.game, p_registered: cb.checked });
+          if (!res.ok) throw new Error(res.error);
+          g.registered = cb.checked;
+        } catch (e) { cb.checked = g.registered; toast(e.message); }
+        cb.disabled = false; renderAdmin();
+      });
+      const n = document.createElement("span"); n.textContent = g.game.split(",").join("  ");
+      row.append(cb, n); box.appendChild(row);
+    }
+  }
+  $("dlPending").addEventListener("click", () => downloadTxt(buildTxt(true), "Jogos-faltando.txt"));
+  $("dlTxt").addEventListener("click", () => downloadTxt(buildTxt(), "Jogos.txt"));
+  function downloadTxt(text, filename) {
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "Jogos.txt";
+    a.href = URL.createObjectURL(blob); a.download = filename;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  });
+  }
   $("copyTxt").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(buildTxt()); toast("Texto copiado"); } catch (e) { toast("Não foi possível copiar"); }
   });
 
   // ---------- início ----------
   const last = JSON.parse(localStorage.getItem(LS_SESSION) || "null");
-  if (last) { $("code").value = last.code || ""; $("name").value = last.name || ""; }
-  const urlCode = new URLSearchParams(location.search).get("c");
-  if (urlCode) $("code").value = urlCode;
+  if (!IS_ADMIN) {
+    if (last) { $("code").value = last.code || ""; $("name").value = last.name || ""; }
+    const urlCode = new URLSearchParams(location.search).get("c");
+    if (urlCode) $("code").value = urlCode;
+  }
   loadInfo();
 })();
 </script>
