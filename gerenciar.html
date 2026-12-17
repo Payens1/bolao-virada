@@ -75,6 +75,22 @@
   .g small { font-family: system-ui; color: var(--muted); font-weight: 500; }
   .empty { color: var(--muted); text-align: center; padding: 20px; }
   .hidden { display: none !important; }
+  .res-form { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 10px; align-items: end; }
+  @media (max-width: 640px) { .res-form { grid-template-columns: 1fr 1fr; } .res-form .wide { grid-column: 1 / -1; } }
+  .res-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .rballs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 4px; }
+  .rball { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 850; color: #fff;
+           background: radial-gradient(circle at 35% 30%, #3fd08f, #0f7a4b); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+  .verdict { margin-top: 10px; padding: 12px 14px; border-radius: 12px; font-weight: 750; }
+  .verdict.win { background: linear-gradient(90deg, #fff4d1, #ffe9a3); color: #6b4a00; border: 1px solid #f0cf6a; }
+  .verdict.lose { background: #f1ede2; color: var(--muted); }
+  .winners { margin-top: 10px; }
+  .win-row { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--line); flex-wrap: wrap; }
+  .win-row b { min-width: 110px; }
+  .win-row .nums { font-family: ui-monospace, Consolas, monospace; font-weight: 650; }
+  .win-row .nums i { font-style: normal; background: var(--green); color: #fff; border-radius: 6px; padding: 0 3px; }
+  .cat { font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #eaf1fd; color: #1e4fa8; }
+  .cat.sena { background: #ffe08a; color: #6b4a00; } .cat.quina { background: #e6f6ee; color: var(--green-dark); }
   .toast { position: fixed; left: 50%; top: 16px; transform: translate(-50%, -160%); background: #0f1d33; color: #fff; border: 1px solid rgba(245,197,66,.4);
            padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 50; transition: transform .2s; max-width: 92vw; }
   .toast.show { transform: translate(-50%, 0); }
@@ -110,6 +126,23 @@
       </div>
       <div class="msg" id="cfgMsg"></div>
       <p class="sub" style="margin:10px 0 0" id="cfgInfo"></p>
+    </section>
+
+    <section class="card" id="resultCard">
+      <h2>🎯 Resultado e conferência</h2>
+      <p class="sub">Depois do sorteio, digite os 6 números sorteados. A conferência de todos os jogos é automática e aparece na página dos amigos na hora. Os prêmios por jogo são opcionais (use os valores que a Caixa divulgar) para calcular quanto cada um recebe.</p>
+      <div class="res-form">
+        <div class="wide"><label for="resNums">Números sorteados</label><input id="resNums" placeholder="ex.: 04 15 23 38 41 57" inputmode="numeric" autocomplete="off"></div>
+        <div><label for="prSena">Prêmio sena (R$)</label><input id="prSena" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="prQuina">Prêmio quina (R$)</label><input id="prQuina" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="prQuadra">Prêmio quadra (R$)</label><input id="prQuadra" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      </div>
+      <div class="res-actions">
+        <button class="btn btn-primary" id="resSave" type="button">Salvar resultado e conferir</button>
+        <button class="btn btn-ghost" id="resClear" type="button">Apagar resultado</button>
+      </div>
+      <div class="msg" id="resMsg"></div>
+      <div id="resView"></div>
     </section>
 
     <section class="card">
@@ -216,7 +249,82 @@
     $("cfgInfo").textContent = `Código do bolão para os amigos: ${c.group_code} · Pix: ${c.pix_key}`;
 
     renderPeople();
+    renderResult();
   }
+
+  // ---------- resultado ----------
+  const CATS = { 6: "sena", 5: "quina", 4: "quadra" };
+  const parseNums = (t) => (t || "").split(/[^0-9]+/).filter(Boolean).flatMap((x) => x.length > 2 ? x.match(/.{1,2}/g) : [x]).map(Number);
+  function renderResult() {
+    const c = data.config, res = c.result;
+    if (!render.resLoaded) {
+      $("resNums").value = res ? res.map((n) => String(n).padStart(2, "0")).join(" ") : "";
+      $("prSena").value = c.prize_sena ?? ""; $("prQuina").value = c.prize_quina ?? ""; $("prQuadra").value = c.prize_quadra ?? "";
+      render.resLoaded = true;
+    }
+    $("resClear").classList.toggle("hidden", !res);
+    const v = $("resView"); v.innerHTML = "";
+    if (!res) return;
+    const rs = new Set(res);
+    const balls = el("div", "rballs");
+    res.forEach((n) => balls.append(el("span", "rball", String(n).padStart(2, "0"))));
+    v.append(balls, el("div", "sub", `Lançado em ${fmtDate(c.result_at)}`));
+    const wins = [];
+    const count = { 6: 0, 5: 0, 4: 0 };
+    let totalGames = 0;
+    for (const p of data.players) for (const g of p.games) {
+      totalGames++;
+      const nums = g.game.split(",").map(Number), hits = nums.filter((n) => rs.has(n)).length;
+      if (hits >= 4) { count[hits]++; wins.push({ p, nums, hits }); }
+    }
+    const prize = { 6: Number(c.prize_sena) || 0, 5: Number(c.prize_quina) || 0, 4: Number(c.prize_quadra) || 0 };
+    const total = count[6] * prize[6] + count[5] * prize[5] + count[4] * prize[4];
+    const vd = el("div", "verdict " + (wins.length ? "win" : "lose"));
+    vd.textContent = wins.length
+      ? `🎉 O bolão ganhou! ${count[6]} sena · ${count[5]} quina · ${count[4]} quadra` + (total ? ` · total ${brl(total)}` : " · informe os prêmios para calcular o valor")
+      : `Nenhum jogo fez 4 ou mais acertos em ${totalGames} jogos. Não foi dessa vez.`;
+    v.append(vd);
+    if (!wins.length) return;
+    wins.sort((a, b) => b.hits - a.hits);
+    const box = el("div", "winners");
+    for (const w of wins) {
+      const r = el("div", "win-row");
+      r.append(el("span", "cat " + CATS[w.hits], CATS[w.hits].toUpperCase()), el("b", null, w.p.name));
+      const ns = el("span", "nums");
+      w.nums.forEach((n, k) => { if (k) ns.append("  "); ns.append(rs.has(n) ? el("i", null, String(n).padStart(2, "0")) : String(n).padStart(2, "0")); });
+      r.append(ns); box.append(r);
+    }
+    v.append(box);
+    if (total && totalGames) {
+      const per = el("div", "sub"); per.style.marginTop = "10px";
+      per.textContent = "Divisão por cota (proporcional ao número de jogos): " +
+        data.players.filter((p) => p.games.length).map((p) => `${p.name} ${brl(total * p.games.length / totalGames)}`).join(" · ");
+      v.append(per);
+    }
+  }
+  $("resSave").onclick = async () => {
+    const nums = parseNums($("resNums").value);
+    if (nums.length !== 6 || new Set(nums).size !== 6 || nums.some((n) => n < 1 || n > 60)) {
+      showMsg("resMsg", "Digite 6 números diferentes de 01 a 60.", "err"); return;
+    }
+    const money = (id) => { const x = parseFloat($(id).value); return isFinite(x) && x > 0 ? x : null; };
+    if (!confirm(`Lançar o resultado ${nums.map((n) => String(n).padStart(2, "0")).join(" ")}? Todo mundo vai ver a conferência na página.`)) return;
+    try {
+      const r = await rpc("bolao_admin_result", { p_admin: admin, p_numbers: nums, p_sena: money("prSena"), p_quina: money("prQuina"), p_quadra: money("prQuadra") });
+      if (!r.ok) throw new Error(r.error);
+      showMsg("resMsg", "✓ Resultado salvo. A conferência já aparece para todos.", "ok");
+      render.resLoaded = false; await load();
+    } catch (e) { showMsg("resMsg", e.message, "err"); }
+  };
+  $("resClear").onclick = async () => {
+    if (!confirm("Apagar o resultado lançado? A conferência some da página dos amigos.")) return;
+    try {
+      const r = await rpc("bolao_admin_result", { p_admin: admin, p_numbers: null });
+      if (!r.ok) throw new Error(r.error);
+      showMsg("resMsg", "Resultado apagado.", "ok");
+      render.resLoaded = false; await load();
+    } catch (e) { showMsg("resMsg", e.message, "err"); }
+  };
 
   function renderPeople() {
     const q = $("search").value.trim().toLowerCase();

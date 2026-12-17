@@ -237,6 +237,38 @@
   .sheet-foot { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 14px; }
 
   .hidden { display: none !important; }
+  /* ---------- resultado ---------- */
+  .result { text-align: center; overflow: hidden; position: relative; }
+  .res-head { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-deep); }
+  .res-balls { display: flex; justify-content: center; gap: 8px; margin: 12px 0 14px; flex-wrap: wrap; }
+  .rball { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; font-weight: 900; color: #3a2a00;
+           background: radial-gradient(circle at 32% 28%, #fff6cf, var(--gold) 55%, #c98d0c); box-shadow: 0 4px 10px rgba(201,141,12,.35), inset 0 -3px 0 rgba(0,0,0,.12);
+           animation: drop .55s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes drop { from { transform: translateY(-40px) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  .verdict { border-radius: 14px; padding: 16px 14px; }
+  .verdict .big { font-size: 26px; font-weight: 900; line-height: 1.15; }
+  .verdict .line { margin-top: 6px; font-size: 15px; }
+  .verdict.win { background: linear-gradient(135deg, #fff3c4, #ffd76a 60%, #ffc93c); color: #4a3200; box-shadow: 0 0 0 2px #f0c040 inset;
+                 animation: glow 1.6s ease-in-out infinite alternate; }
+  .verdict.win .big { font-size: 30px; text-shadow: 0 2px 0 rgba(255,255,255,.6); animation: pop .7s cubic-bezier(.3,1.8,.5,1) both; }
+  @keyframes glow { from { box-shadow: 0 0 0 2px #f0c040 inset, 0 0 0 rgba(245,197,66,0); } to { box-shadow: 0 0 0 2px #f0c040 inset, 0 0 28px rgba(245,197,66,.7); } }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+  .verdict.lose { background: #f1ede2; color: var(--ink); }
+  .verdict .share { display: inline-block; margin-top: 10px; background: rgba(255,255,255,.65); border-radius: 999px; padding: 6px 14px; font-weight: 850; }
+  .dist { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .dist span { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; color: var(--muted); }
+  .dist span b { color: var(--ink); }
+  .res-sec { text-align: left; margin-top: 16px; }
+  .res-sec h3 { margin: 0 0 8px; font-size: 15px; }
+  .hitrow { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); flex-wrap: wrap; }
+  .hitrow .who { font-weight: 750; min-width: 90px; }
+  .hitrow .mini { display: flex; gap: 4px; }
+  .hitrow .mini span { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: #f1ede2; color: #8f97a8; }
+  .hitrow .mini span.hit { background: radial-gradient(circle at 32% 28%, #fff6cf, var(--gold) 55%, #c98d0c); color: #3a2a00; }
+  .hitrow .hc { margin-left: auto; font-size: 13px; font-weight: 800; color: var(--muted); }
+  .hitrow .hc.prize { color: #8a5a00; background: #ffe9a3; border-radius: 999px; padding: 2px 9px; }
+  .ball.hit { background: radial-gradient(circle at 32% 28%, #fff6cf, var(--gold) 55%, #c98d0c) !important; color: #3a2a00 !important; }
+  #fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 80; display: none; }
   .toast { position: fixed; left: 50%; top: 16px; transform: translate(-50%, -160%); background: #0f1d33; color: #fff;
            border: 1px solid rgba(245,197,66,.4); padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 50;
            transition: transform .2s; max-width: 92vw; }
@@ -278,6 +310,16 @@
       <div class="stat money"><b id="stMoney">–</b>no bolão</div>
     </div>
   </header>
+
+  <!-- RESULTADO -->
+  <section class="card result hidden" id="resultCard">
+    <div class="res-head">🎯 Resultado · Concurso 3100</div>
+    <div class="res-balls" id="resBalls"></div>
+    <div class="verdict" id="verdict"></div>
+    <div id="resMine"></div>
+    <div id="resWinners"></div>
+    <button class="btn btn-ghost hidden" id="replayFx" type="button" style="margin-top:14px">🎆 Comemorar de novo</button>
+  </section>
 
   <!-- LOGIN -->
   <section class="card" id="loginCard">
@@ -384,6 +426,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
 <script>
@@ -553,6 +596,11 @@
     }
     const st = g.querySelector(".status");
     st.textContent = ev.state === "empty" ? "" : ev.msg;
+    if (RESULT && ev.state === "ok") {
+      [...balls.children].forEach((b, k) => { if (RESULT.has(shown[k])) b.classList.add("hit"); });
+      const h = shown.filter((n) => RESULT.has(n)).length;
+      st.textContent = `🎯 ${h} ${h === 1 ? "acerto" : "acertos"}` + (CAT[h] ? ` · ${CAT[h].toUpperCase()}! 🎉` : "");
+    }
     st.className = "status " + ({ ok: "ok", partial: "warn" }[ev.state] || (cls === "bad" ? "bad" : ""));
     return ev;
   }
@@ -728,6 +776,10 @@
       $("stPlayers").textContent = info.players;
       $("stGames").textContent = info.games;
       $("stMoney").textContent = brl(info.games * PRICE).replace(",00", "");
+      const hadResult = !!RESULT;
+      INFO = info; RESULT = info.result ? new Set(info.result) : null;
+      renderResult();
+      if (RESULT && !hadResult && $("games").children.length) renderAll();
       tick();
     } catch (e) { $("cdNote").textContent = "Sem conexão com o servidor. Recarregue a página."; }
   }
@@ -744,6 +796,7 @@
     const mine = allList.find((r) => normName(r.player) === me);
     if (mine && mine.paid && !(paidAt && paidGames >= savedCount)) { paidAt = paidAt || new Date().toISOString(); paidGames = savedCount; renderPix(); }
     renderPeople();
+    renderResult();
   }
   // o organizador marca como jogado pela extensão/gerenciamento: trava na hora, sem recarregar
   function syncLocked(mine) {
@@ -811,6 +864,143 @@
       row.append(av, wrap, tags); box.appendChild(row);
     }
     $("poolTotal").textContent = brl(allList.length * PRICE);
+  }
+
+  // ---------- resultado e conferência ----------
+  let INFO = null, RESULT = null, fxShown = false;
+  const CAT = { 6: "sena", 5: "quina", 4: "quadra" };
+  const hitsOf = (key) => key.split(",").map(Number).filter((n) => RESULT.has(n)).length;
+  function miniBalls(key) {
+    const m = document.createElement("div"); m.className = "mini";
+    for (const n of key.split(",").map(Number)) {
+      const b = document.createElement("span"); b.textContent = pad(n); if (RESULT.has(n)) b.className = "hit"; m.append(b);
+    }
+    return m;
+  }
+  function hitRow(who, key) {
+    const h = hitsOf(key);
+    const r = document.createElement("div"); r.className = "hitrow";
+    if (who) { const w = document.createElement("span"); w.className = "who"; w.textContent = who; r.append(w); }
+    const hc = document.createElement("span"); hc.className = "hc" + (CAT[h] ? " prize" : "");
+    hc.textContent = CAT[h] ? `${CAT[h].toUpperCase()} 🎉` : `${h} ${h === 1 ? "acerto" : "acertos"}`;
+    r.append(miniBalls(key), hc);
+    return r;
+  }
+  function renderResult() {
+    const card = $("resultCard");
+    if (!INFO || !INFO.result) { card.classList.add("hidden"); return; }
+    card.classList.remove("hidden");
+    const balls = $("resBalls");
+    const sig = INFO.result.join(",");
+    if (balls.dataset.sig !== sig) {
+      balls.dataset.sig = sig; balls.innerHTML = "";
+      INFO.result.forEach((n, k) => { const b = document.createElement("span"); b.className = "rball"; b.textContent = pad(n); b.style.animationDelay = (k * 0.18) + "s"; balls.append(b); });
+    }
+    const hits = INFO.hits || {};
+    const c = (h) => Number(hits[h] || 0);
+    const prize = { 6: Number(INFO.prize_sena) || 0, 5: Number(INFO.prize_quina) || 0, 4: Number(INFO.prize_quadra) || 0 };
+    const total = c(6) * prize[6] + c(5) * prize[5] + c(4) * prize[4];
+    const win = c(6) + c(5) + c(4) > 0;
+    const v = $("verdict"); v.className = "verdict " + (win ? "win" : "lose"); v.innerHTML = "";
+    const add = (cls, text) => { const d = document.createElement("div"); d.className = cls; d.textContent = text; v.append(d); return d; };
+    const logged = session && session.name && allList.length;
+    if (win) {
+      add("big", c(6) ? "🤑 FIZEMOS A SENA!!!" : c(5) ? "🎉 GANHAMOS NA QUINA!" : "🎉 GANHAMOS NA QUADRA!");
+      add("line", [c(6) && `${c(6)} sena`, c(5) && `${c(5)} ${c(5) === 1 ? "quina" : "quinas"}`, c(4) && `${c(4)} ${c(4) === 1 ? "quadra" : "quadras"}`].filter(Boolean).join(" · ") + " no bolão");
+      if (total) {
+        add("line", `Prêmio total do bolão: ${brl(total)}`).style.fontWeight = "800";
+        if (logged) {
+          const me = normName(session.name);
+          const mine = allList.filter((r) => normName(r.player) === me).length;
+          if (mine) add("share", `Sua parte: ${brl(total * mine / allList.length)} (${mine} de ${allList.length} cotas)`);
+        }
+      } else add("line", "O valor sai quando a Caixa divulgar o rateio.");
+    } else {
+      add("big", "😢 Não foi dessa vez");
+      const best = Math.max(0, ...Object.keys(hits).filter((h) => c(h) > 0).map(Number));
+      add("line", `Nenhum jogo fez 4 acertos. O melhor jogo do bolão fez ${best} ${best === 1 ? "acerto" : "acertos"}. Ano que vem tem mais! 🍀`);
+    }
+    const dist = document.createElement("div"); dist.className = "dist";
+    for (let h = 6; h >= 1; h--) if (c(h)) { const s = document.createElement("span"); s.innerHTML = `<b>${h}</b> ${h === 1 ? "acerto" : "acertos"}: <b>${c(h)}</b> ${c(h) === 1 ? "jogo" : "jogos"}`; dist.append(s); }
+    v.append(dist);
+
+    // conferência detalhada (precisa estar logado)
+    const mineBox = $("resMine"), winBox = $("resWinners"); mineBox.innerHTML = ""; winBox.innerHTML = "";
+    if (logged) {
+      const me = normName(session.name);
+      const mine = allList.filter((r) => normName(r.player) === me).map((r) => r.game).sort((a, b) => hitsOf(b) - hitsOf(a));
+      if (mine.length) {
+        const sec = document.createElement("div"); sec.className = "res-sec";
+        const h3 = document.createElement("h3"); h3.textContent = "Seus jogos"; sec.append(h3);
+        mine.forEach((k) => sec.append(hitRow(null, k))); mineBox.append(sec);
+      }
+      const winners = allList.filter((r) => hitsOf(r.game) >= 4).sort((a, b) => hitsOf(b.game) - hitsOf(a.game));
+      if (winners.length) {
+        const sec = document.createElement("div"); sec.className = "res-sec";
+        const h3 = document.createElement("h3"); h3.textContent = "Jogos premiados do bolão"; sec.append(h3);
+        winners.forEach((r) => sec.append(hitRow(r.player, r.game))); winBox.append(sec);
+      }
+    } else {
+      const p = document.createElement("p"); p.className = "sub"; p.style.marginTop = "12px";
+      p.textContent = "Entre com seu nome e PIN para ver a conferência dos seus jogos.";
+      mineBox.append(p);
+    }
+    $("replayFx").classList.toggle("hidden", !win);
+    if (win && !fxShown) { fxShown = true; setTimeout(celebrate, 900); }
+  }
+  $("replayFx").addEventListener("click", () => celebrate());
+
+  // fogos de artifício + confete
+  function celebrate() {
+    const cv = $("fx");
+    if (cv.style.display === "block" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = innerWidth, H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); cv.style.display = "block";
+    const colors = ["#ffd54a", "#ff6b6b", "#4fe0a0", "#6fa8ff", "#ff9ff3", "#ffffff", "#ffb347"];
+    const pick = () => colors[(Math.random() * colors.length) | 0];
+    const rockets = [], sparks = [], confetti = [];
+    const DUR = 7500, start = performance.now();
+    let nextRocket = 0;
+    for (let i = 0; i < 160; i++) confetti.push({ x: Math.random() * W, y: -20 - Math.random() * H, w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+      vy: 1.6 + Math.random() * 2.4, vx: -1 + Math.random() * 2, r: Math.random() * 6, vr: -0.2 + Math.random() * 0.4, c: pick() });
+    function frame(t) {
+      const el = t - start;
+      ctx.clearRect(0, 0, W, H);
+      if (el < DUR - 1500 && t > nextRocket) {
+        rockets.push({ x: W * (0.15 + Math.random() * 0.7), y: H, vy: -(H / 90) * (0.85 + Math.random() * 0.3), vx: -1 + Math.random() * 2, c: pick(), top: H * (0.15 + Math.random() * 0.3) });
+        nextRocket = t + 260 + Math.random() * 380;
+      }
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]; r.x += r.vx; r.y += r.vy; r.vy *= 0.985;
+        ctx.fillStyle = r.c; ctx.beginPath(); ctx.arc(r.x, r.y, 2.6, 0, 7); ctx.fill();
+        if (r.y <= r.top || r.vy > -1.5) {
+          rockets.splice(i, 1);
+          const n = 70 + (Math.random() * 40 | 0), c2 = Math.random() < 0.5 ? r.c : pick();
+          for (let k = 0; k < n; k++) {
+            const a = (k / n) * Math.PI * 2, sp = 2 + Math.random() * 4.5;
+            sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, c: k % 3 ? r.c : c2 });
+          }
+        }
+      }
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vx *= 0.97; s.vy = s.vy * 0.97 + 0.06; s.life -= 0.012;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.globalAlpha = s.life; ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, 7); ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over";
+      for (const p of confetti) {
+        p.y += p.vy; p.x += p.vx + Math.sin((t + p.r * 1000) / 400) * 0.6; p.r += p.vr;
+        if (p.y > H + 20 && el < DUR - 2500) { p.y = -20; p.x = Math.random() * W; }
+        ctx.globalAlpha = el > DUR - 1200 ? Math.max(0, (DUR - el) / 1200) : 1;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r))); ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      if (el < DUR || sparks.length) requestAnimationFrame(frame);
+      else { ctx.clearRect(0, 0, W, H); cv.style.display = "none"; }
+    }
+    requestAnimationFrame(frame);
   }
 
   // ---------- Pix ----------
@@ -956,6 +1146,9 @@
 
   // atualiza os jogos dos outros a cada 30 s
   setInterval(() => { if (session && session.name && !document.hidden) loadOthers().then(renderAll).catch(() => {}); }, 30000);
+
+  // resultado e números do bolão sem precisar recarregar
+  setInterval(() => { if (!document.hidden) loadInfo(); }, 60000);
 
   // ---------- início ----------
   const last = JSON.parse(localStorage.getItem(LS_SESSION) || "null");
