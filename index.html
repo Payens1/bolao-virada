@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bolão da Virada 2026</title>
+<meta name="description" content="Preencha seus jogos do bolão da virada.">
+<meta name="theme-color" content="#0f1b2d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23f2c14e'/><text x='50' y='66' font-size='46' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%230f1b2d'>26</text></svg>">
+<style>
+  :root {
+    --bg: #0f1b2d;
+    --bg2: #16263d;
+    --card: #ffffff;
+    --ink: #172033;
+    --muted: #65708a;
+    --line: #e3e7ef;
+    --gold: #f2c14e;
+    --gold-ink: #6b4d00;
+    --green: #1d9a63;
+    --green-bg: #e7f6ee;
+    --red: #d64545;
+    --red-bg: #fdecec;
+    --amber: #b7791f;
+    --amber-bg: #fff6e0;
+    --blue: #2f6fde;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--bg) radial-gradient(1200px 500px at 50% -200px, #2a4470 0%, transparent 70%) no-repeat;
+    min-height: 100vh;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 20px 14px 120px; }
+  header { color: #fff; text-align: center; padding: 10px 0 18px; }
+  header h1 { margin: 0; font-size: 28px; letter-spacing: -0.5px; }
+  header h1 span { color: var(--gold); }
+  header p { margin: 6px 0 0; color: #b9c5da; font-size: 14px; }
+  .stats { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .pill { background: rgba(255,255,255,.08); color: #dfe7f5; border: 1px solid rgba(255,255,255,.12);
+          padding: 5px 11px; border-radius: 999px; font-size: 13px; }
+  .pill b { color: var(--gold); }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 18px; margin-bottom: 14px;
+          box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .card h2 { margin: 0 0 4px; font-size: 19px; }
+  .card .sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 12px 0 5px; }
+  input.field { width: 100%; font-size: 17px; padding: 12px 13px; border: 1.5px solid var(--line);
+                border-radius: 10px; outline: none; background: #fbfcfe; color: var(--ink); }
+  input.field:focus { border-color: var(--blue); background: #fff; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { appearance: none; border: 0; border-radius: 10px; font-size: 16px; font-weight: 650;
+         padding: 12px 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+         touch-action: manipulation; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn-primary { background: var(--gold); color: #2a1f00; }
+  .btn-dark { background: var(--bg); color: #fff; }
+  .btn-ghost { background: #eef1f6; color: var(--ink); }
+  .btn-block { width: 100%; margin-top: 16px; }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; display: none; line-height: 1.4; }
+  .msg.show { display: block; }
+  .msg.err { background: var(--red-bg); color: #8a1f1f; }
+  .msg.ok { background: var(--green-bg); color: #0d5c39; }
+  .msg.info { background: #eef3fd; color: #1e3f80; }
+
+  .who { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+  .who h2 { margin: 0; }
+  .link { background: none; border: 0; color: var(--blue); font-size: 14px; cursor: pointer; padding: 4px; }
+
+  .help { background: #f5f7fb; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; color: #3c4760; line-height: 1.5; margin-bottom: 12px; }
+  .help code { background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; font-size: 13px; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tools .btn { font-size: 14px; padding: 9px 12px; }
+
+  .game { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 9px; transition: border-color .15s, background .15s; }
+  .game.ok { border-color: #bfe6d1; background: #fbfefc; }
+  .game.bad { border-color: #f2b8b8; background: #fffafa; }
+  .game.warn { border-color: #f1d79c; }
+  .game-top { display: flex; align-items: center; gap: 8px; }
+  .num { flex: none; width: 30px; height: 30px; border-radius: 8px; background: #eef1f6; color: var(--muted);
+         font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  .game.ok .num { background: var(--green); color: #fff; }
+  .game.bad .num { background: var(--red); color: #fff; }
+  .game input { flex: 1; min-width: 0; font-size: 17px; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 9px;
+                outline: none; font-variant-numeric: tabular-nums; letter-spacing: .5px; background: #fff; color: var(--ink); }
+  .game input:focus { border-color: var(--blue); }
+  .icon-btn { flex: none; width: 40px; height: 40px; border-radius: 9px; border: 0; background: #eef1f6; font-size: 18px; cursor: pointer;
+              display: grid; place-items: center; touch-action: manipulation; }
+  .icon-btn:active { transform: scale(.95); }
+  .game-bottom { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 30px; flex-wrap: wrap; padding-left: 38px; }
+  .balls { display: flex; gap: 5px; flex-wrap: wrap; }
+  .ball { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700;
+          background: #e9edf4; color: #8a93a8; font-variant-numeric: tabular-nums; }
+  .ball.on { background: var(--green); color: #fff; }
+  .ball.badn { background: var(--red); color: #fff; }
+  .ball.part { background: #fff; border: 1.5px dashed #b8c0d0; color: var(--muted); }
+  .status { font-size: 13px; color: var(--muted); }
+  .status.ok { color: var(--green); font-weight: 600; }
+  .status.bad { color: var(--red); font-weight: 600; }
+  .status.warn { color: var(--amber); font-weight: 600; }
+
+  .savebar { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(15,27,45,.96); backdrop-filter: blur(6px);
+             padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); z-index: 20; display: none; }
+  .savebar.show { display: block; }
+  .savebar-in { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .progress { flex: 1; color: #dfe7f5; font-size: 14px; }
+  .progress b { color: #fff; font-size: 17px; }
+  .bar { height: 6px; background: rgba(255,255,255,.15); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+  .dirty { color: var(--gold); font-size: 12px; }
+
+  .people { display: flex; flex-wrap: wrap; gap: 6px; }
+  .person { background: #f1f4f9; border-radius: 999px; padding: 5px 10px; font-size: 13.5px; }
+  .person b { color: var(--green); }
+
+  /* cartela */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(8,14,25,.55); z-index: 30; display: none; }
+  .sheet-bg.show { display: block; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: #fff; border-radius: 18px 18px 0 0;
+           padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .2s ease-out;
+           max-width: 640px; margin: 0 auto; }
+  .sheet.show { transform: translateY(0); }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .sheet-head h3 { margin: 0; font-size: 17px; }
+  .grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+  .cell { aspect-ratio: 1; border-radius: 8px; border: 1.5px solid var(--line); background: #fff; font-size: 14px; font-weight: 650;
+          color: var(--ink); cursor: pointer; padding: 0; font-variant-numeric: tabular-nums; touch-action: manipulation; }
+  .cell.sel { background: var(--green); border-color: var(--green); color: #fff; }
+  .sheet-foot { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 14px; }
+
+  /* admin */
+  .admin-list { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: #f5f7fb; border-radius: 10px;
+                padding: 12px; max-height: 50vh; overflow: auto; white-space: pre; }
+  .hidden { display: none !important; }
+  .toast { position: fixed; left: 50%; top: 16px; transform: translate(-50%, -150%); background: var(--ink); color: #fff;
+           padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 50; transition: transform .2s; max-width: 92vw; }
+  .toast.show { transform: translate(-50%, 0); }
+  footer { text-align: center; color: #7f8ba3; font-size: 12px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Bolão da <span>Virada</span> 2026</h1>
+    <p id="deadlineTxt">Carregando…</p>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <!-- LOGIN -->
+  <section class="card" id="loginCard">
+    <h2>Entrar no bolão</h2>
+    <p class="sub">Use o mesmo nome e PIN se quiser voltar depois para ver ou trocar seus jogos.</p>
+    <form id="loginForm" autocomplete="off">
+      <label for="code">Código do bolão</label>
+      <input class="field" id="code" autocapitalize="characters" placeholder="Passado pelo organizador" required>
+      <label for="name">Seu nome</label>
+      <input class="field" id="name" autocapitalize="words" maxlength="40" placeholder="Ex.: Felipe" required>
+      <label for="pin">PIN de 4 dígitos</label>
+      <input class="field" id="pin" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="Crie um na primeira vez" required>
+      <button class="btn btn-primary btn-block" id="loginBtn" type="submit">Entrar</button>
+      <button class="btn btn-ghost btn-block hidden" id="adminBtn" type="button">Entrar como organizador (só o código)</button>
+    </form>
+    <div class="msg" id="loginMsg"></div>
+  </section>
+
+  <!-- JOGOS -->
+  <section class="card hidden" id="gamesCard">
+    <div class="who">
+      <h2 id="hello">Seus jogos</h2>
+      <button class="link" id="logoutBtn" type="button">Sair</button>
+    </div>
+    <p class="sub" id="gamesSub"></p>
+    <div class="help">
+      Digite os 6 números de cada jogo <b>direto, com 2 dígitos cada</b>: <code>071422354960</code>.
+      Também dá para digitar com espaço ou vírgula (<code>7 14 22 35 49 60</code>), tocar em 🎲 para sortear,
+      ou em ▦ para escolher na cartela.
+    </div>
+    <div class="tools">
+      <button class="btn btn-dark" id="fillRandom" type="button">🎲 Completar vazios aleatórios</button>
+      <button class="btn btn-ghost" id="clearAll" type="button">Limpar tudo</button>
+    </div>
+    <div id="games"></div>
+    <div class="msg" id="saveMsg"></div>
+  </section>
+
+  <section class="card hidden" id="peopleCard">
+    <h2>Quem já jogou</h2>
+    <p class="sub">Nenhum jogo pode se repetir entre as pessoas: a página avisa na hora.</p>
+    <div class="people" id="people"></div>
+  </section>
+
+  <!-- ADMIN -->
+  <section class="card hidden" id="adminCard">
+    <div class="who">
+      <h2>Organizador</h2>
+      <button class="link" id="adminLogout" type="button">Sair</button>
+    </div>
+    <p class="sub" id="adminSub"></p>
+    <div class="tools">
+      <button class="btn btn-primary" id="dlTxt" type="button">⬇ Baixar Jogos.txt</button>
+      <button class="btn btn-ghost" id="copyTxt" type="button">Copiar texto</button>
+      <button class="btn btn-ghost" id="reloadAdmin" type="button">Atualizar</button>
+    </div>
+    <div class="admin-list" id="adminList"></div>
+  </section>
+
+  <footer>Bolão entre amigos · os jogos ficam salvos online</footer>
+</div>
+
+<div class="savebar" id="savebar">
+  <div class="savebar-in">
+    <div class="progress">
+      <div><b id="countTxt">0/15</b> jogos prontos <span class="dirty" id="dirtyTxt"></span></div>
+      <div class="bar"><i id="barFill"></i></div>
+    </div>
+    <button class="btn btn-primary" id="saveBtn" type="button">Salvar</button>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-head">
+    <h3 id="sheetTitle">Jogo 1</h3>
+    <span class="status" id="sheetCount">0/6</span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="sheet-foot">
+    <button class="btn btn-ghost" id="sheetClear" type="button">Limpar</button>
+    <button class="btn btn-ghost" id="sheetRandom" type="button">🎲</button>
+    <button class="btn btn-primary" id="sheetOk" type="button">OK</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const SUPABASE_URL = "https://ltvymswrplkopkfzqwra.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_isddKyRFf_cabmgwTuWI4A_JJpxCGng";
+  const IS_ADMIN = new URLSearchParams(location.search).has("admin");
+  const LS_SESSION = "bolao26.session";
+  const LS_DRAFT = "bolao26.draft.";
+
+  let N = 15;                    // jogos por pessoa (vem do servidor)
+  let session = null;            // {code, name, pin}
+  let rows = [];                 // texto digitado em cada linha
+  let others = new Map();        // chave do jogo -> nome de quem já tem
+  let allList = [];              // [{player, slot, game}]
+  let serverConflicts = new Map(); // linha -> nome (vindo do servidor)
+  let dirty = false;
+  let deadline = null;
+
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, "0");
+  const normName = (s) => s.trim().replace(/\s+/g, " ").toLowerCase();
+
+  async function rpc(fn, args) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+      body: JSON.stringify(args || {}),
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new Error((body && body.message) || "Erro de conexão. Tente de novo.");
+    return body;
+  }
+
+  function toast(text) {
+    const t = $("toast"); t.textContent = text; t.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+  function showMsg(el, text, kind) {
+    el.textContent = text; el.className = "msg show " + kind;
+  }
+  function hideMsg(el) { el.className = "msg"; }
+
+  // ---------- leitura de um jogo digitado ----------
+  // Aceita "071422354960", "7 14 22 35 49 60", "07,14,22-35.49/60" ...
+  function parse(text) {
+    const tokens = (text || "").trim().split(/[^0-9]+/).filter(Boolean);
+    const continuous = tokens.length === 1 && tokens[0].length > 2;
+    const parts = [];
+    for (const t of tokens) {
+      if (t.length > 2) { for (let i = 0; i < t.length; i += 2) parts.push(t.slice(i, i + 2)); }
+      else parts.push(t);
+    }
+    let partial = null;
+    if (continuous && parts.length && parts[parts.length - 1].length === 1) partial = parts.pop();
+    if (tokens.length === 1 && tokens[0].length === 1) { partial = tokens[0]; parts.length = 0; }
+    const nums = parts.map(Number);
+    return { nums, partial };
+  }
+
+  // Estado de uma linha: empty | partial | invalid | dupOwn | conflict | ok
+  function evaluate(i) {
+    const text = rows[i];
+    if (!text || !text.trim()) return { state: "empty", nums: [] };
+    const { nums, partial } = parse(text);
+    const bad = new Set();
+    nums.forEach((n, k) => { if (n < 1 || n > 60 || nums.indexOf(n) !== k) bad.add(k); });
+    if (nums.length > 6 || (nums.length >= 6 && partial)) return { state: "invalid", nums, bad, msg: "Mais de 6 números" };
+    if (bad.size) {
+      const outOfRange = nums.some((n) => n < 1 || n > 60);
+      return { state: "invalid", nums, bad, msg: outOfRange ? "Use números de 01 a 60" : "Número repetido no jogo" };
+    }
+    if (nums.length < 6 || partial) return { state: "partial", nums, partial, msg: `Faltam ${6 - nums.length} números` };
+    const key = keyOf(nums);
+    for (let j = 0; j < rows.length; j++) {
+      if (j === i) continue;
+      const o = quickKey(rows[j]);
+      if (o === key) return { state: "dupOwn", nums, msg: `Igual ao seu jogo ${j + 1}` };
+    }
+    const owner = others.get(key) || serverConflicts.get(i);
+    if (owner) return { state: "conflict", nums, msg: `${owner} já fez esse jogo, troque algum número` };
+    return { state: "ok", nums, msg: "Pronto" };
+  }
+  function keyOf(nums) { return [...nums].sort((a, b) => a - b).map(pad).join(","); }
+  function quickKey(text) {
+    if (!text) return null;
+    const { nums, partial } = parse(text);
+    if (partial || nums.length !== 6 || new Set(nums).size !== 6 || nums.some((n) => n < 1 || n > 60)) return null;
+    return keyOf(nums);
+  }
+
+  // ---------- desenho ----------
+  function buildRows() {
+    const box = $("games"); box.innerHTML = "";
+    for (let i = 0; i < N; i++) {
+      const g = document.createElement("div");
+      g.className = "game"; g.dataset.i = i;
+      g.innerHTML = `
+        <div class="game-top">
+          <div class="num">${i + 1}</div>
+          <input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next"
+                 aria-label="Jogo ${i + 1}" placeholder="Jogo ${i + 1}: 6 números">
+          <button class="icon-btn" type="button" data-act="rand" title="Sortear este jogo" aria-label="Sortear jogo ${i + 1}">🎲</button>
+          <button class="icon-btn" type="button" data-act="grid" title="Escolher na cartela" aria-label="Cartela do jogo ${i + 1}">▦</button>
+        </div>
+        <div class="game-bottom"><div class="balls"></div><span class="status"></span></div>`;
+      const input = g.querySelector("input");
+      input.value = rows[i] || "";
+      input.addEventListener("input", (e) => onType(i, input, e));
+      input.addEventListener("blur", () => tidy(i));
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); focusNext(i); } });
+      input.addEventListener("paste", (e) => onPaste(i, e));
+      g.querySelector('[data-act="rand"]').addEventListener("click", () => { setRow(i, randomGame()); toast(`Jogo ${i + 1} sorteado`); });
+      g.querySelector('[data-act="grid"]').addEventListener("click", () => openSheet(i));
+      box.appendChild(g);
+    }
+    renderAll();
+  }
+
+  function renderRow(i) {
+    const g = $("games").children[i]; if (!g) return null;
+    const ev = evaluate(i);
+    const cls = { ok: "ok", invalid: "bad", dupOwn: "bad", conflict: "bad", partial: "warn" }[ev.state] || "";
+    g.className = "game " + cls;
+    const balls = g.querySelector(".balls");
+    balls.innerHTML = "";
+    const shown = ev.state === "empty" ? [] : ev.nums;
+    for (let k = 0; k < 6; k++) {
+      const b = document.createElement("span");
+      b.className = "ball";
+      if (k < shown.length) {
+        b.textContent = pad(shown[k]);
+        b.classList.add(ev.bad && ev.bad.has(k) ? "badn" : "on");
+      } else if (k === shown.length && ev.partial) {
+        b.textContent = ev.partial; b.classList.add("part");
+      }
+      balls.appendChild(b);
+    }
+    const st = g.querySelector(".status");
+    st.textContent = ev.state === "empty" ? "" : ev.msg;
+    st.className = "status " + ({ ok: "ok", partial: "warn" }[ev.state] || (cls === "bad" ? "bad" : ""));
+    return ev;
+  }
+
+  function renderAll() {
+    let ready = 0, problems = 0;
+    for (let i = 0; i < N; i++) {
+      const ev = renderRow(i);
+      if (!ev) continue;
+      if (ev.state === "ok") ready++;
+      else if (ev.state !== "empty") problems++;
+    }
+    $("countTxt").textContent = `${ready}/${N}`;
+    $("barFill").style.width = (ready / N * 100) + "%";
+    $("dirtyTxt").textContent = dirty ? "· não salvo" : "· salvo ✓";
+    $("saveBtn").disabled = !dirty || problems > 0 || closed();
+    $("saveBtn").textContent = problems > 0 ? "Corrija os jogos" : (closed() ? "Prazo encerrado" : "Salvar");
+    return { ready, problems };
+  }
+
+  function setRow(i, text) {
+    rows[i] = text;
+    serverConflicts.delete(i);
+    const input = $("games").children[i].querySelector("input");
+    if (input.value !== text) input.value = text;
+    markDirty();
+    renderAll();
+  }
+
+  function onType(i, input, e) {
+    rows[i] = input.value;
+    serverConflicts.delete(i);
+    markDirty();
+    renderAll();
+    // pula sozinho para o próximo quando completar os 12 dígitos
+    if (e.inputType && e.inputType.startsWith("insert") && evaluate(i).state === "ok"
+        && input.selectionStart === input.value.length) {
+      tidy(i); focusNext(i);
+    }
+  }
+  function tidy(i) {
+    const k = quickKey(rows[i]);
+    if (k) {
+      const nice = k.split(",").join(" ");
+      if (rows[i] !== nice) {
+        rows[i] = nice;
+        $("games").children[i].querySelector("input").value = nice;
+        saveDraft(); renderAll();
+      }
+    }
+  }
+  function focusNext(i) {
+    for (let j = i + 1; j < N; j++) {
+      if (evaluate(j).state !== "ok") { $("games").children[j].querySelector("input").focus(); return; }
+    }
+    $("games").children[i].querySelector("input").blur();
+  }
+  // colar vários jogos de uma vez (um por linha)
+  function onPaste(i, e) {
+    const text = (e.clipboardData || window.clipboardData).getData("text");
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => /\d/.test(l));
+    if (lines.length <= 1) return;
+    e.preventDefault();
+    let j = i;
+    for (const l of lines) { if (j >= N) break; rows[j] = l; serverConflicts.delete(j); j++; }
+    buildRows(); for (let k = i; k < j; k++) tidy(k);
+    markDirty(); renderAll();
+    toast(`${j - i} jogos colados`);
+  }
+
+  // ---------- aleatório ----------
+  function takenKeys(exceptRow) {
+    const s = new Set(others.keys());
+    rows.forEach((t, j) => { if (j !== exceptRow) { const k = quickKey(t); if (k) s.add(k); } });
+    return s;
+  }
+  function randomGame(exceptRow) {
+    const taken = takenKeys(exceptRow);
+    for (let tries = 0; tries < 1000; tries++) {
+      const pool = Array.from({ length: 60 }, (_, k) => k + 1);
+      const pick = [];
+      for (let k = 0; k < 6; k++) {
+        const r = crypto.getRandomValues(new Uint32Array(1))[0] % pool.length;
+        pick.push(pool.splice(r, 1)[0]);
+      }
+      const key = keyOf(pick);
+      if (!taken.has(key)) return key.split(",").join(" ");
+    }
+    return "";
+  }
+
+  // ---------- cartela ----------
+  let sheetRow = null, sheetSel = new Set();
+  function openSheet(i) {
+    sheetRow = i;
+    const { nums, partial } = parse(rows[i]);
+    sheetSel = new Set(nums.filter((n) => n >= 1 && n <= 60).slice(0, 6));
+    $("sheetTitle").textContent = `Jogo ${i + 1}`;
+    paintGrid();
+    $("sheetBg").classList.add("show"); $("sheet").classList.add("show");
+  }
+  function closeSheet() { $("sheetBg").classList.remove("show"); $("sheet").classList.remove("show"); sheetRow = null; }
+  function paintGrid() {
+    const grid = $("grid");
+    if (!grid.children.length) {
+      for (let n = 1; n <= 60; n++) {
+        const c = document.createElement("button");
+        c.type = "button"; c.className = "cell"; c.textContent = pad(n); c.dataset.n = n;
+        c.addEventListener("click", () => {
+          if (sheetSel.has(n)) sheetSel.delete(n);
+          else if (sheetSel.size < 6) sheetSel.add(n);
+          else toast("Já tem 6 números. Desmarque um.");
+          paintGrid();
+        });
+        grid.appendChild(c);
+      }
+    }
+    [...grid.children].forEach((c) => c.classList.toggle("sel", sheetSel.has(+c.dataset.n)));
+    $("sheetCount").textContent = `${sheetSel.size}/6`;
+  }
+  $("sheetBg").addEventListener("click", closeSheet);
+  $("sheetClear").addEventListener("click", () => { sheetSel.clear(); paintGrid(); });
+  $("sheetRandom").addEventListener("click", () => {
+    sheetSel = new Set(randomGame(sheetRow).split(" ").map(Number)); paintGrid();
+  });
+  $("sheetOk").addEventListener("click", () => {
+    if (sheetRow === null) return;
+    const text = [...sheetSel].sort((a, b) => a - b).map(pad).join(" ");
+    const i = sheetRow; closeSheet(); setRow(i, text);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sheetRow !== null) closeSheet(); });
+
+  // ---------- botões gerais ----------
+  $("fillRandom").addEventListener("click", () => {
+    let n = 0;
+    for (let i = 0; i < N; i++) {
+      if (!rows[i] || !rows[i].trim()) { rows[i] = randomGame(i); n++; }
+    }
+    if (!n) { toast("Não há jogos vazios"); return; }
+    buildRows(); markDirty(); renderAll();
+    toast(`${n} jogos sorteados. Confira e salve!`);
+  });
+  $("clearAll").addEventListener("click", () => {
+    if (!confirm("Apagar todos os números da tela? (Só vale depois de salvar)")) return;
+    rows = Array(N).fill(""); serverConflicts.clear(); buildRows(); markDirty(); renderAll();
+  });
+
+  function markDirty() { dirty = true; saveDraft(); }
+  function saveDraft() { if (session) localStorage.setItem(LS_DRAFT + normName(session.name), JSON.stringify({ rows, dirty })); }
+
+  // ---------- servidor ----------
+  async function loadInfo() {
+    try {
+      const info = await rpc("bolao_info");
+      N = info.games_per_player || 15;
+      deadline = new Date(info.deadline);
+      const f = deadline.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      $("deadlineTxt").textContent = closed()
+        ? "Prazo encerrado: os jogos não podem mais ser alterados."
+        : `Até ${N} jogos de 6 números por pessoa · prazo: ${f}`;
+      $("stats").innerHTML = "";
+      for (const [label, val] of [["participantes", info.players], ["jogos", info.games]]) {
+        const p = document.createElement("span"); p.className = "pill";
+        const b = document.createElement("b"); b.textContent = val;
+        p.append(b, " " + label); $("stats").appendChild(p);
+      }
+    } catch (e) { $("deadlineTxt").textContent = "Sem conexão com o servidor. Recarregue a página."; }
+  }
+  function closed() { return deadline && new Date() > deadline; }
+
+  async function loadOthers() {
+    if (!session) return;
+    allList = await rpc("bolao_list", { p_code: session.code });
+    others = new Map();
+    const me = session.name ? normName(session.name) : null;
+    for (const r of allList) if (normName(r.player) !== me) others.set(r.game, r.player);
+    renderPeople();
+  }
+  function renderPeople() {
+    const counts = new Map();
+    for (const r of allList) counts.set(r.player, (counts.get(r.player) || 0) + 1);
+    const box = $("people"); box.innerHTML = "";
+    if (!counts.size) { box.textContent = "Ninguém salvou ainda. Seja o primeiro!"; return; }
+    for (const [p, c] of counts) {
+      const s = document.createElement("span"); s.className = "person";
+      const b = document.createElement("b"); b.textContent = c;
+      s.append(p + " · ", b);
+      box.appendChild(s);
+    }
+  }
+
+  // login
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const code = $("code").value.trim(), name = $("name").value.trim().replace(/\s+/g, " "), pin = $("pin").value.trim();
+    if (!/^\d{4}$/.test(pin)) { showMsg($("loginMsg"), "O PIN precisa ter exatamente 4 números.", "err"); return; }
+    $("loginBtn").disabled = true; hideMsg($("loginMsg"));
+    try {
+      const r = await rpc("bolao_login", { p_code: code, p_name: name, p_pin: pin });
+      if (!r.ok) { showMsg($("loginMsg"), r.error, "err"); return; }
+      session = { code, name: r.name || name, pin };
+      localStorage.setItem(LS_SESSION, JSON.stringify({ code, name: session.name }));
+      await startGames(r);
+    } catch (err) { showMsg($("loginMsg"), err.message, "err"); }
+    finally { $("loginBtn").disabled = false; }
+  });
+
+  async function startGames(r) {
+    const saved = Array(N).fill("");
+    for (const g of r.games || []) if (g.slot >= 1 && g.slot <= N) saved[g.slot - 1] = g.game.split(",").join(" ");
+    const draft = JSON.parse(localStorage.getItem(LS_DRAFT + normName(session.name)) || "null");
+    if (draft && draft.dirty && Array.isArray(draft.rows)) {
+      rows = Array.from({ length: N }, (_, i) => draft.rows[i] || "");
+      dirty = true;
+    } else { rows = saved; dirty = false; }
+
+    $("loginCard").classList.add("hidden");
+    $("gamesCard").classList.remove("hidden");
+    $("peopleCard").classList.remove("hidden");
+    $("savebar").classList.add("show");
+    $("hello").textContent = `Olá, ${session.name}!`;
+    $("gamesSub").textContent = r.new
+      ? `Primeira vez por aqui: preencha seus ${N} jogos e toque em Salvar. Guarde seu PIN para voltar depois.`
+      : `Seus jogos salvos aparecem abaixo. Pode trocar o que quiser até o prazo.`;
+    if (draft && draft.dirty) showMsg($("saveMsg"), "Você tinha alterações não salvas neste aparelho e elas foram recuperadas. Toque em Salvar para enviar.", "info");
+    buildRows();
+    try { await loadOthers(); renderAll(); } catch (e) {}
+  }
+
+  $("saveBtn").addEventListener("click", save);
+  async function save() {
+    for (let i = 0; i < N; i++) tidy(i);
+    const { ready, problems } = renderAll();
+    if (problems) { showMsg($("saveMsg"), "Há jogos com problema (em vermelho ou incompletos). Corrija antes de salvar.", "err"); return; }
+    if (ready < N && !confirm(`Você preencheu ${ready} de ${N} jogos. Salvar assim mesmo? Dá para completar depois.`)) return;
+    $("saveBtn").disabled = true; $("saveBtn").textContent = "Salvando…";
+    try {
+      const games = rows.map((t) => quickKey(t) || "");
+      const r = await rpc("bolao_save", { p_code: session.code, p_name: session.name, p_pin: session.pin, p_games: games });
+      if (!r.ok) {
+        serverConflicts.clear();
+        if (r.conflicts) for (const c of r.conflicts) serverConflicts.set(c.slot - 1, c.player);
+        await loadOthers().catch(() => {});
+        showMsg($("saveMsg"), r.error + (r.conflicts ? " Os jogos marcados em vermelho precisam mudar." : ""), "err");
+        renderAll(); return;
+      }
+      dirty = false; saveDraft();
+      showMsg($("saveMsg"), `✓ ${r.saved} jogos salvos! Pode fechar a página. Para mudar depois, entre com o mesmo nome e PIN.`, "ok");
+      toast("Jogos salvos!");
+      await Promise.all([loadOthers().catch(() => {}), loadInfo()]);
+    } catch (err) {
+      showMsg($("saveMsg"), err.message, "err");
+      await loadOthers().catch(() => {});
+    } finally { renderAll(); }
+  }
+
+  function logout() {
+    if (dirty && !confirm("Há alterações não salvas. Sair mesmo assim? (Elas ficam guardadas neste aparelho)")) return;
+    session = null; rows = []; others.clear(); serverConflicts.clear();
+    $("pin").value = "";
+    ["gamesCard", "peopleCard", "adminCard"].forEach((id) => $(id).classList.add("hidden"));
+    $("savebar").classList.remove("show");
+    $("loginCard").classList.remove("hidden");
+    hideMsg($("saveMsg"));
+  }
+  $("logoutBtn").addEventListener("click", logout);
+  $("adminLogout").addEventListener("click", logout);
+
+  window.addEventListener("beforeunload", (e) => { if (dirty && session && session.name) { e.preventDefault(); e.returnValue = ""; } });
+
+  // atualiza os jogos dos outros a cada 30 s
+  setInterval(() => { if (session && session.name && !document.hidden) loadOthers().then(renderAll).catch(() => {}); }, 30000);
+
+  // ---------- organizador ----------
+  if (IS_ADMIN) $("adminBtn").classList.remove("hidden");
+  $("adminBtn").addEventListener("click", async () => {
+    const code = $("code").value.trim();
+    if (!code) { showMsg($("loginMsg"), "Digite o código do bolão.", "err"); return; }
+    session = { code, name: null };
+    try { await loadAdmin(true); } catch (e) { showMsg($("loginMsg"), e.message, "err"); session = null; }
+  });
+  $("reloadAdmin").addEventListener("click", () => loadAdmin().catch((e) => toast(e.message)));
+
+  function buildTxt() {
+    const byPlayer = new Map();
+    for (const r of allList) {
+      if (!byPlayer.has(r.player)) byPlayer.set(r.player, []);
+      byPlayer.get(r.player).push(r.game);
+    }
+    const blocks = [];
+    for (const [p, games] of byPlayer) blocks.push([p.replace(/,/g, " "), ...games].join("\r\n"));
+    return blocks.join("\r\n\r\n") + "\r\n";
+  }
+  async function loadAdmin(first) {
+    allList = await rpc("bolao_list", { p_code: session.code });
+    const info = await rpc("bolao_info");
+    if (first && !allList.length && info.games > 0) throw new Error("Código do bolão incorreto.");
+    $("loginCard").classList.add("hidden");
+    $("adminCard").classList.remove("hidden");
+    const people = new Set(allList.map((r) => r.player)).size;
+    $("adminSub").textContent = `${people} participantes · ${allList.length} jogos · R$ ${(allList.length * 6).toFixed(2).replace(".", ",")} (a R$ 6,00 o jogo)`;
+    $("adminList").textContent = allList.length ? buildTxt() : "Nenhum jogo salvo ainda.";
+  }
+  $("dlTxt").addEventListener("click", () => {
+    const blob = new Blob([buildTxt()], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "Jogos.txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $("copyTxt").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(buildTxt()); toast("Texto copiado"); } catch (e) { toast("Não foi possível copiar"); }
+  });
+
+  // ---------- início ----------
+  const last = JSON.parse(localStorage.getItem(LS_SESSION) || "null");
+  if (last) { $("code").value = last.code || ""; $("name").value = last.name || ""; }
+  const urlCode = new URLSearchParams(location.search).get("c");
+  if (urlCode) $("code").value = urlCode;
+  loadInfo();
+})();
+</script>
+</body>
+</html>
