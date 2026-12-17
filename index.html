@@ -187,6 +187,31 @@
   .person .nm { flex: 1; font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .person .ct { color: var(--muted); font-size: 13px; }
   .person .vl { font-weight: 800; color: var(--green-dark); font-variant-numeric: tabular-nums; }
+  .person .tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .tagb { font-size: 11px; font-weight: 750; padding: 3px 7px; border-radius: 999px; white-space: nowrap; }
+  .tag-paid { background: var(--green-bg); color: var(--green-dark); }
+  .tag-reg { background: #eaf1fd; color: #1e4fa8; }
+  .tag-regall { background: #0f1d33; color: var(--gold2); }
+  .person-wrap { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 3px; }
+  .reg-progress { background: #0f1d33; color: #dfe7f5; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 14px; }
+  .reg-progress .row { display: flex; justify-content: space-between; gap: 8px; }
+  .reg-progress b { color: var(--gold2); }
+  .bar2 { height: 7px; background: rgba(255,255,255,.14); border-radius: 99px; margin-top: 7px; overflow: hidden; }
+  .bar2 i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--gold)); transition: width .3s; }
+
+  .pay-status { border-radius: 12px; padding: 10px 12px; font-size: 14.5px; font-weight: 650; margin-bottom: 12px; line-height: 1.4; }
+  .pay-status.wait { background: #fff4d9; color: #7a5200; }
+  .pay-status.ok { background: var(--green-bg); color: #0d5c39; }
+  .pay-status.none { background: #f1ede2; color: var(--muted); }
+  .pix { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .qr { flex: none; width: 196px; height: 196px; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 8px; display: grid; place-items: center; }
+  .qr img, .qr svg { width: 100%; height: 100%; image-rendering: pixelated; }
+  .pix-info { flex: 1; min-width: 200px; }
+  .pix-info .small { font-size: 12.5px; color: var(--muted); font-weight: 650; margin-top: 6px; }
+  .pix-val { font-size: 32px; font-weight: 900; color: var(--green-dark); font-variant-numeric: tabular-nums; }
+  .pix-key { display: flex; align-items: center; gap: 6px; font-weight: 700; word-break: break-all; margin-bottom: 12px; }
+  .pix-key .link { color: var(--blue); }
+  @media (max-width: 440px) { .pix { justify-content: center; } .pix-info { text-align: center; } .pix-key { justify-content: center; } }
   .pool-total { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding: 10px 12px;
                 background: #0f1d33; color: #fff; border-radius: 12px; font-weight: 700; }
   .pool-total b { color: var(--gold2); font-size: 20px; }
@@ -206,14 +231,6 @@
   .cell.sel { background: radial-gradient(circle at 32% 28%, #4fe0a0, var(--green) 50%, #0b6b42); border-color: var(--green); color: #fff; }
   .sheet-foot { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 14px; }
 
-  /* admin */
-  .admin-list { background: #f6f1e3; border-radius: 12px; padding: 6px 12px 12px; max-height: 60vh; overflow: auto; }
-  .adm-player { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-weight: 800; font-size: 14px; }
-  .adm-player span:last-child { color: var(--muted); font-weight: 600; font-size: 12.5px; }
-  .adm-game { display: flex; align-items: center; gap: 10px; padding: 5px 4px; margin: 0; font-size: 14px; color: var(--ink);
-              font-family: ui-monospace, Consolas, monospace; cursor: pointer; font-weight: 600; }
-  .adm-game input { width: 18px; height: 18px; accent-color: var(--green); }
-  .adm-game.done span { color: #8f97a8; text-decoration: line-through; }
   .hidden { display: none !important; }
   .toast { position: fixed; left: 50%; top: 16px; transform: translate(-50%, -160%); background: #0f1d33; color: #fff;
            border: 1px solid rgba(245,197,66,.4); padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 50;
@@ -306,27 +323,32 @@
     <div class="msg" id="saveMsg"></div>
   </section>
 
+  <section class="card hidden" id="pixCard">
+    <h2>💸 Pagamento via Pix</h2>
+    <div class="pay-status" id="payStatus"></div>
+    <div class="pix" id="pixBox">
+      <div class="qr" id="qr" aria-label="QR Code do Pix"></div>
+      <div class="pix-info">
+        <div class="small">Valor a pagar</div>
+        <div class="pix-val" id="pixVal">R$ 0,00</div>
+        <div class="small">Chave Pix (e-mail)</div>
+        <div class="pix-key"><span id="pixKey">–</span><button class="link" id="copyKey" type="button">copiar</button></div>
+        <button class="btn btn-primary" id="copyPix" type="button">📋 Copiar Pix copia e cola</button>
+      </div>
+    </div>
+    <p class="sub" style="margin:12px 0 0">Abra o app do banco e leia o QR Code, ou use o "Pix copia e cola" (o valor já vem preenchido).
+      Quando o organizador confirmar, aparece <b>✓ Pago</b> ao lado do seu nome.</p>
+  </section>
+
   <section class="card hidden" id="peopleCard">
     <h2>Quem já está no bolão</h2>
     <p class="sub">Nenhum jogo se repete entre as pessoas: a página avisa na hora.</p>
+    <div class="reg-progress" id="regProgress">
+      <div class="row"><span>🎟️ Jogos já efetuados na Caixa</span><b id="regTxt">0 de 0</b></div>
+      <div class="bar2"><i id="regBar"></i></div>
+    </div>
     <div class="people" id="people"></div>
     <div class="pool-total"><span>Total do bolão</span><b id="poolTotal">R$ 0,00</b></div>
-  </section>
-
-  <!-- ADMIN -->
-  <section class="card hidden" id="adminCard">
-    <div class="row" style="display:flex;justify-content:space-between;align-items:center">
-      <h2>Organizador</h2>
-      <button class="link" id="adminLogout" type="button">Sair</button>
-    </div>
-    <p class="sub" id="adminSub"></p>
-    <div class="tools">
-      <button class="btn btn-primary" id="dlTxt" type="button">⬇ Baixar Jogos.txt</button>
-      <button class="btn btn-ghost" id="dlPending" type="button">⬇ Só os que faltam</button>
-      <button class="btn btn-ghost" id="copyTxt" type="button">Copiar texto</button>
-      <button class="btn btn-ghost" id="reloadAdmin" type="button">Atualizar</button>
-    </div>
-    <div class="admin-list" id="adminList"></div>
   </section>
 
   <footer>Bolão entre amigos · os jogos ficam salvos online<br>Boa sorte e feliz 2027! 🍀</footer>
@@ -358,11 +380,13 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
 <script>
 (() => {
   const SUPABASE_URL = "https://ltvymswrplkopkfzqwra.supabase.co";
   const SUPABASE_KEY = "sb_publishable_isddKyRFf_cabmgwTuWI4A_JJpxCGng";
-  const IS_ADMIN = new URLSearchParams(location.search).has("admin");
+  // o gerenciamento agora fica numa página própria
+  if (new URLSearchParams(location.search).has("admin")) { location.replace("gerenciar.html"); return; }
   const LS_SESSION = "bolao26.session";
   const LS_DRAFT = "bolao26.draft.";
 
@@ -686,6 +710,8 @@
       const info = await rpc("bolao_info");
       N = info.games_per_player || 15;
       PRICE = Number(info.price) || 6;
+      if (info.pix_key) PIX = { key: info.pix_key, name: info.pix_name || "BOLAO", city: info.pix_city || "BRASIL" };
+      renderPix();
       deadline = new Date(info.deadline);
       const f = deadline.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
       $("cdNote").textContent = `O bolão fecha ${f}, uns dias antes do fim das apostas (31/12 às 22h), para dar tempo de registrar tudo na lotérica.`;
@@ -703,31 +729,99 @@
     others = new Map();
     const me = session.name ? normName(session.name) : null;
     for (const r of allList) if (normName(r.player) !== me) others.set(r.game, r.player);
+    // o organizador pode ter confirmado o pagamento enquanto a página estava aberta
+    const mine = allList.find((r) => normName(r.player) === me);
+    if (mine && mine.paid && !(paidAt && paidGames >= savedCount)) { paidAt = paidAt || new Date().toISOString(); paidGames = savedCount; renderPix(); }
     renderPeople();
   }
   const COLORS = ["#17a065", "#2f6fde", "#c9502e", "#8a4fd6", "#c98d0c", "#0e8ca0", "#d23f7a", "#4d6b2f"];
   function renderPeople() {
-    const counts = new Map();
-    for (const r of allList) counts.set(r.player, (counts.get(r.player) || 0) + 1);
+    const people = new Map();   // nome -> {n, reg, paid}
+    for (const r of allList) {
+      const p = people.get(r.player) || { n: 0, reg: 0, paid: r.paid };
+      p.n++; if (r.registered) p.reg++;
+      people.set(r.player, p);
+    }
+    const totalReg = allList.filter((r) => r.registered).length;
+    $("regTxt").textContent = `${totalReg} de ${allList.length}`;
+    $("regBar").style.width = allList.length ? (totalReg / allList.length * 100) + "%" : "0";
+
     const box = $("people"); box.innerHTML = "";
-    if (!counts.size) { box.textContent = "Ninguém salvou ainda. Seja o primeiro!"; }
+    if (!people.size) { box.textContent = "Ninguém salvou ainda. Seja o primeiro!"; }
     let k = 0;
-    for (const [p, c] of counts) {
+    for (const [name, p] of people) {
       const row = document.createElement("div"); row.className = "person";
       const av = document.createElement("span"); av.className = "avatar";
-      av.textContent = p.trim().charAt(0).toUpperCase(); av.style.background = COLORS[k++ % COLORS.length];
-      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p;
-      const ct = document.createElement("span"); ct.className = "ct"; ct.textContent = `${c} ${c === 1 ? "jogo" : "jogos"}`;
-      const vl = document.createElement("span"); vl.className = "vl"; vl.textContent = brl(c * PRICE);
-      row.append(av, nm, ct, vl); box.appendChild(row);
+      av.textContent = name.trim().charAt(0).toUpperCase(); av.style.background = COLORS[k++ % COLORS.length];
+      const wrap = document.createElement("div"); wrap.className = "person-wrap";
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = name;
+      const ct = document.createElement("span"); ct.className = "ct"; ct.textContent = `${p.n} ${p.n === 1 ? "jogo" : "jogos"} · ${brl(p.n * PRICE)}`;
+      wrap.append(nm, ct);
+      const tags = document.createElement("div"); tags.className = "tags";
+      const tag = (cls, text) => { const t = document.createElement("span"); t.className = "tagb " + cls; t.textContent = text; tags.append(t); };
+      if (p.paid) tag("tag-paid", "✓ Pago");
+      if (p.reg >= p.n) tag("tag-regall", "🎟️ Efetuados");
+      else if (p.reg) tag("tag-reg", `🎟️ ${p.reg}/${p.n} efetuados`);
+      row.append(av, wrap, tags); box.appendChild(row);
     }
     $("poolTotal").textContent = brl(allList.length * PRICE);
   }
 
+  // ---------- Pix ----------
+  let PIX = null;               // {key, name, city}
+  let savedCount = 0, paidGames = 0, paidAt = null;
+  const ascii = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 ]/g, "").toUpperCase();
+  function pixPayload(amount) {
+    const f = (id, v) => id + String(v.length).padStart(2, "0") + v;
+    let s = f("00", "01") + f("26", f("00", "br.gov.bcb.pix") + f("01", PIX.key)) + f("52", "0000") + f("53", "986");
+    if (amount > 0) s += f("54", amount.toFixed(2));
+    s += f("58", "BR") + f("59", ascii(PIX.name).slice(0, 25)) + f("60", ascii(PIX.city).slice(0, 15)) + f("62", f("05", "BOLAO26")) + "6304";
+    let crc = 0xffff;
+    for (let i = 0; i < s.length; i++) {
+      crc ^= s.charCodeAt(i) << 8;
+      for (let b = 0; b < 8; b++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+    return s + crc.toString(16).toUpperCase().padStart(4, "0");
+  }
+  function renderPix() {
+    if (!PIX || !session || !session.name) return;
+    $("pixCard").classList.remove("hidden");
+    $("pixKey").textContent = PIX.key;
+    const owe = Math.max(0, savedCount - (paidAt ? paidGames : 0)) * PRICE;
+    const st = $("payStatus");
+    if (!savedCount) {
+      st.className = "pay-status none"; st.textContent = "Salve seus jogos para ver o valor a pagar.";
+    } else if (paidAt && owe === 0) {
+      st.className = "pay-status ok"; st.textContent = `✓ Pagamento confirmado pelo organizador (${savedCount} jogos · ${brl(savedCount * PRICE)}). Valeu!`;
+    } else if (paidAt) {
+      st.className = "pay-status wait"; st.textContent = `Você já pagou ${paidGames} jogos. Depois disso salvou mais: falta ${brl(owe)}.`;
+    } else {
+      st.className = "pay-status wait"; st.textContent = `Aguardando pagamento: ${savedCount} jogos × ${brl(PRICE)} = ${brl(owe)}.`;
+    }
+    $("pixBox").classList.toggle("hidden", owe === 0);
+    if (owe === 0) return;
+    $("pixVal").textContent = brl(owe);
+    const code = pixPayload(owe);
+    $("copyPix").dataset.code = code;
+    const qrBox = $("qr");
+    if (window.qrcode) {
+      const q = window.qrcode(0, "M"); q.addData(code); q.make();
+      qrBox.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    } else {
+      qrBox.textContent = "QR Code indisponível. Use o copia e cola.";
+    }
+  }
+  async function copyText(text, okMsg) {
+    try { await navigator.clipboard.writeText(text); toast(okMsg); }
+    catch (e) { prompt("Copie:", text); }
+  }
+  $("copyPix").addEventListener("click", () => copyText($("copyPix").dataset.code || "", "Pix copia e cola copiado. Cole no app do banco!"));
+  $("copyKey").addEventListener("click", () => copyText(PIX ? PIX.key : "", "Chave Pix copiada"));
+  window.addEventListener("load", () => renderPix());   // a biblioteca do QR carrega depois
+
   // login
   $("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (IS_ADMIN) return adminLogin();
     const code = $("code").value.trim(), name = $("name").value.trim().replace(/\s+/g, " "), pin = $("pin").value.trim();
     if (!/^\d{4}$/.test(pin)) { showMsg($("loginMsg"), "O PIN precisa ter exatamente 4 números.", "err"); return; }
     $("loginBtn").disabled = true; hideMsg($("loginMsg"));
@@ -757,6 +851,8 @@
     $("loginCard").classList.add("hidden");
     $("gamesCard").classList.remove("hidden");
     $("peopleCard").classList.remove("hidden");
+    savedCount = (r.games || []).length; paidGames = r.paid_games || 0; paidAt = r.paid_at || null;
+    renderPix();
     $("savebar").classList.add("show");
     $("hello").textContent = session.name;
     $("gamesSub").textContent = closed()
@@ -788,6 +884,7 @@
         renderAll(); return;
       }
       dirty = false; saveDraft();
+      savedCount = r.saved; renderPix();
       showMsg($("saveMsg"), `✓ ${r.saved} jogos salvos! Seu valor: ${brl(r.saved * PRICE)}. Para mudar depois, entre com o mesmo nome e PIN.`, "ok");
       toast("🎉 Jogos salvos!");
       await Promise.all([loadOthers().catch(() => {}), loadInfo()]);
@@ -801,111 +898,23 @@
     if (dirty && !confirm("Há alterações não salvas. Sair mesmo assim? (Elas ficam guardadas neste aparelho)")) return;
     session = null; rows = []; others.clear(); serverConflicts.clear();
     $("pin").value = "";
-    ["gamesCard", "peopleCard", "adminCard"].forEach((id) => $(id).classList.add("hidden"));
+    ["gamesCard", "peopleCard", "pixCard"].forEach((id) => $(id).classList.add("hidden"));
     $("savebar").classList.remove("show");
     $("loginCard").classList.remove("hidden");
     hideMsg($("saveMsg"));
   }
   $("logoutBtn").addEventListener("click", logout);
-  $("adminLogout").addEventListener("click", logout);
 
   window.addEventListener("beforeunload", (e) => { if (dirty && session && session.name) { e.preventDefault(); e.returnValue = ""; } });
 
   // atualiza os jogos dos outros a cada 30 s
   setInterval(() => { if (session && session.name && !document.hidden) loadOthers().then(renderAll).catch(() => {}); }, 30000);
 
-  // ---------- organizador ----------
-  // Com ?admin no link a tela de entrada vira a do organizador: só pede o código.
-  if (IS_ADMIN) {
-    $("loginTitle").textContent = "🔑 Área do organizador";
-    $("loginSub").textContent = "Digite o código do organizador (ORG-…) para ver todos os jogos, o que já foi registrado na Caixa e baixar o Jogos.txt.";
-    document.querySelector('label[for="code"]').textContent = "Código do organizador";
-    $("code").value = ""; $("code").placeholder = "ORG-XXXXXX";
-    for (const id of ["name", "pin"]) { $(id).required = false; $(id).closest(".fgroup").classList.add("hidden"); }
-    $("loginBtn").textContent = "Entrar como organizador";
-  }
-  async function adminLogin() {
-    const code = $("code").value.trim();
-    if (!code) { showMsg($("loginMsg"), "Digite o código do organizador.", "err"); return; }
-    hideMsg($("loginMsg"));
-    session = { admin: code, name: null };
-    try { await loadAdmin(); } catch (e) { showMsg($("loginMsg"), e.message, "err"); session = null; }
-  }
-  $("reloadAdmin").addEventListener("click", () => loadAdmin().catch((e) => toast(e.message)));
-
-  function buildTxt(onlyPending) {
-    const byPlayer = new Map();
-    for (const r of allList) {
-      if (onlyPending && r.registered) continue;
-      if (!byPlayer.has(r.player)) byPlayer.set(r.player, []);
-      byPlayer.get(r.player).push(r.game);
-    }
-    const blocks = [];
-    for (const [p, games] of byPlayer) blocks.push([p.replace(/,/g, " "), ...games].join("\r\n"));
-    return blocks.join("\r\n\r\n") + "\r\n";
-  }
-  async function loadAdmin() {
-    const r = await rpc("bolao_admin_list", { p_admin: session.admin });
-    if (!r.ok) throw new Error(r.error);
-    allList = r.games.map((g) => ({ player: g.player, slot: g.slot, game: g.game, registered: !!g.registered_at }));
-    $("loginCard").classList.add("hidden");
-    $("adminCard").classList.remove("hidden");
-    renderAdmin();
-  }
-  function renderAdmin() {
-    const people = new Set(allList.map((r) => r.player)).size;
-    const done = allList.filter((r) => r.registered).length;
-    $("adminSub").textContent = `${people} participantes · ${allList.length} jogos · ${brl(allList.length * PRICE)} · ` +
-      `registrados na Caixa: ${done} de ${allList.length}`;
-    const box = $("adminList"); box.innerHTML = "";
-    if (!allList.length) { box.textContent = "Nenhum jogo salvo ainda."; return; }
-    let last = null;
-    for (const g of allList) {
-      if (g.player !== last) {
-        last = g.player;
-        const gs = allList.filter((x) => x.player === g.player);
-        const h = document.createElement("div"); h.className = "adm-player";
-        const a = document.createElement("span"); a.textContent = g.player;
-        const b = document.createElement("span");
-        b.textContent = `${gs.filter((x) => x.registered).length}/${gs.length} registrados · ${brl(gs.length * PRICE)}`;
-        h.append(a, b); box.appendChild(h);
-      }
-      const row = document.createElement("label"); row.className = "adm-game" + (g.registered ? " done" : "");
-      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = g.registered;
-      cb.title = "Marque quando o jogo estiver registrado na Caixa";
-      cb.addEventListener("change", async () => {
-        cb.disabled = true;
-        try {
-          const res = await rpc("bolao_mark", { p_admin: session.admin, p_game: g.game, p_registered: cb.checked });
-          if (!res.ok) throw new Error(res.error);
-          g.registered = cb.checked;
-        } catch (e) { cb.checked = g.registered; toast(e.message); }
-        cb.disabled = false; renderAdmin();
-      });
-      const n = document.createElement("span"); n.textContent = g.game.split(",").join("  ");
-      row.append(cb, n); box.appendChild(row);
-    }
-  }
-  $("dlPending").addEventListener("click", () => downloadTxt(buildTxt(true), "Jogos-faltando.txt"));
-  $("dlTxt").addEventListener("click", () => downloadTxt(buildTxt(), "Jogos.txt"));
-  function downloadTxt(text, filename) {
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
-  $("copyTxt").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(buildTxt()); toast("Texto copiado"); } catch (e) { toast("Não foi possível copiar"); }
-  });
-
   // ---------- início ----------
   const last = JSON.parse(localStorage.getItem(LS_SESSION) || "null");
-  if (!IS_ADMIN) {
-    if (last) { $("code").value = last.code || ""; $("name").value = last.name || ""; }
-    const urlCode = new URLSearchParams(location.search).get("c");
-    if (urlCode) $("code").value = urlCode;
-  }
+  if (last) { $("code").value = last.code || ""; $("name").value = last.name || ""; }
+  const urlCode = new URLSearchParams(location.search).get("c");
+  if (urlCode) $("code").value = urlCode;
   loadInfo();
 })();
 </script>

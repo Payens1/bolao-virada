@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gerenciar · Bolão da Virada 2026</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a1322">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23f5c542'/><text x='50' y='66' font-size='46' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%230a1322'>26</text></svg>">
+<style>
+  :root {
+    --bg: #0a1322; --ink: #1a2133; --muted: #677189; --line: #e6e1d3; --paper: #fffdf7;
+    --gold: #f5c542; --gold2: #ffdf7e; --gold-deep: #c98d0c;
+    --green: #17a065; --green-dark: #0e7a4c; --green-bg: #e6f6ee;
+    --red: #d64545; --red-bg: #fdecec; --amber: #b7791f; --amber-bg: #fff4d9; --blue: #2f6fde;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
+         background: radial-gradient(900px 420px at 50% -140px, #23406e 0%, transparent 70%), var(--bg) no-repeat; min-height: 100vh; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 18px 14px 60px; }
+  header { color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 24px; } header h1 span { color: var(--gold2); }
+  header a { color: #aab6cc; font-size: 14px; }
+  .card { background: var(--paper); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.3); }
+  .card h2 { margin: 0 0 10px; font-size: 18px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 12px; line-height: 1.45; }
+  label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin: 0 0 5px; }
+  input, select { font-size: 16px; padding: 10px 11px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); outline: none; width: 100%; }
+  input:focus { border-color: var(--gold-deep); box-shadow: 0 0 0 3px rgba(245,197,66,.25); }
+  .btn { appearance: none; border: 0; border-radius: 10px; font-size: 14px; font-weight: 750; padding: 9px 12px; cursor: pointer;
+         display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; touch-action: manipulation; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn-primary { background: linear-gradient(180deg, var(--gold2), var(--gold)); color: #2a1f00; box-shadow: 0 3px 0 #b37e0b; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-ghost { background: #f1ede2; color: var(--ink); }
+  .btn-red { background: var(--red-bg); color: #9b2323; }
+  .msg { margin-top: 10px; padding: 9px 11px; border-radius: 10px; font-size: 14px; display: none; }
+  .msg.show { display: block; } .msg.err { background: var(--red-bg); color: #8a1f1f; } .msg.ok { background: var(--green-bg); color: #0d5c39; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .tile { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 10px 12px; color: #aab6cc; font-size: 12px; }
+  .tile b { display: block; color: #fff; font-size: 20px; font-weight: 850; font-variant-numeric: tabular-nums; }
+  .tile.gold b { color: var(--gold2); } .tile.green b { color: #5be3a4; } .tile.red b { color: #ff9b9b; }
+  .tile .bar { height: 5px; background: rgba(255,255,255,.12); border-radius: 9px; margin-top: 6px; overflow: hidden; }
+  .tile .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); }
+
+  .cfg { display: grid; grid-template-columns: 1fr 1fr 1.6fr auto; gap: 10px; align-items: end; }
+  @media (max-width: 640px) { .cfg { grid-template-columns: 1fr 1fr; } .cfg .save { grid-column: 1 / -1; } }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .toolbar input { flex: 1; min-width: 160px; width: auto; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 11px; font-size: 13px; font-weight: 650; cursor: pointer; color: var(--ink); }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .person { border: 1.5px solid var(--line); border-radius: 14px; background: #fff; margin-bottom: 10px; overflow: hidden; }
+  .p-head { display: flex; align-items: center; gap: 10px; padding: 12px; flex-wrap: wrap; }
+  .avatar { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; }
+  .p-name { flex: 1; min-width: 140px; }
+  .p-name b { font-size: 16px; } .p-name div { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge { font-size: 12px; font-weight: 750; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+  .b-paid { background: var(--green-bg); color: var(--green-dark); }
+  .b-unpaid { background: var(--red-bg); color: #9b2323; }
+  .b-part { background: var(--amber-bg); color: #8a5a00; }
+  .b-reg { background: #eaf1fd; color: #1e4fa8; }
+  .b-regall { background: #e6f6ee; color: var(--green-dark); }
+  .b-lock { background: #2a2f3a; color: #fff; }
+  .p-actions { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 12px 12px; }
+  .p-games { border-top: 1px dashed var(--line); padding: 8px 12px 12px; display: none; background: #fffdf7; }
+  .person.open .p-games { display: block; }
+  .g { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-family: ui-monospace, Consolas, monospace; font-size: 14.5px; font-weight: 650; cursor: pointer; margin: 0; color: var(--ink); }
+  .g input { width: 18px; height: 18px; accent-color: var(--green); }
+  .g.done span { color: #8f97a8; text-decoration: line-through; }
+  .g small { font-family: system-ui; color: var(--muted); font-weight: 500; }
+  .empty { color: var(--muted); text-align: center; padding: 20px; }
+  .hidden { display: none !important; }
+  .toast { position: fixed; left: 50%; top: 16px; transform: translate(-50%, -160%); background: #0f1d33; color: #fff; border: 1px solid rgba(245,197,66,.4);
+           padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 50; transition: transform .2s; max-width: 92vw; }
+  .toast.show { transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🔑 Gerenciar <span>Bolão da Virada</span></h1>
+    <div><a href="./">Ver página do bolão</a> · <a href="#" id="logout" class="hidden">Sair</a></div>
+  </header>
+
+  <section class="card" id="loginCard">
+    <h2>Área do organizador</h2>
+    <p class="sub">Digite o código do organizador (ORG-…).</p>
+    <form id="loginForm" style="display:flex;gap:8px">
+      <input id="admin" placeholder="ORG-XXXXXX" autocomplete="off" autocapitalize="characters" required>
+      <button class="btn btn-primary" type="submit">Entrar</button>
+    </form>
+    <div class="msg" id="loginMsg"></div>
+  </section>
+
+  <div id="app" class="hidden">
+    <div class="tiles" id="tiles"></div>
+
+    <section class="card">
+      <h2>Configurações do bolão</h2>
+      <div class="cfg">
+        <div><label for="cfgGames">Jogos por pessoa</label><input id="cfgGames" type="number" min="1" max="50" inputmode="numeric"></div>
+        <div><label for="cfgPrice">Preço do jogo (R$)</label><input id="cfgPrice" type="number" min="1" step="0.5" inputmode="decimal"></div>
+        <div><label for="cfgDeadline">Bolão fecha em</label><input id="cfgDeadline" type="datetime-local"></div>
+        <button class="btn btn-primary save" id="cfgSave" type="button">Salvar</button>
+      </div>
+      <div class="msg" id="cfgMsg"></div>
+      <p class="sub" style="margin:10px 0 0" id="cfgInfo"></p>
+    </section>
+
+    <section class="card">
+      <h2>Participantes</h2>
+      <div class="toolbar">
+        <input id="search" placeholder="Buscar pelo nome…" type="search">
+        <div class="chips" id="chips">
+          <button class="chip on" data-f="all" type="button">Todos</button>
+          <button class="chip" data-f="unpaid" type="button">Falta pagar</button>
+          <button class="chip" data-f="unreg" type="button">Falta registrar</button>
+        </div>
+      </div>
+      <div id="people"></div>
+    </section>
+
+    <section class="card">
+      <h2>Arquivos</h2>
+      <div class="toolbar">
+        <button class="btn btn-primary" id="dlAll" type="button">⬇ Baixar Jogos.txt</button>
+        <button class="btn btn-ghost" id="dlPending" type="button">⬇ Só os que faltam registrar</button>
+        <button class="btn btn-ghost" id="reload" type="button">↻ Atualizar</button>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const SUPABASE_URL = "https://ltvymswrplkopkfzqwra.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_isddKyRFf_cabmgwTuWI4A_JJpxCGng";
+  const LS_ADMIN = "bolao26.admin";
+  const COLORS = ["#17a065", "#2f6fde", "#c9502e", "#8a4fd6", "#c98d0c", "#0e8ca0", "#d23f7a", "#4d6b2f"];
+
+  let admin = "";
+  let data = null;          // resposta de bolao_admin_list
+  let filter = "all";
+  const open = new Set();   // pessoas com a lista de jogos aberta
+
+  const $ = (id) => document.getElementById(id);
+  const brl = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const fmtDate = (s) => new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  async function rpc(fn, args) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY }, body: JSON.stringify(args || {}),
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new Error((body && body.message) || "Erro de conexão. Tente de novo.");
+    return body;
+  }
+  function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), 2600); }
+  function showMsg(id, text, kind) { const m = $(id); m.textContent = text; m.className = "msg show " + kind; }
+
+  async function load() {
+    const r = await rpc("bolao_admin_list", { p_admin: admin });
+    if (!r.ok) throw new Error(r.error);
+    data = r;
+    render();
+  }
+
+  // ---------- resumo ----------
+  function personInfo(p) {
+    const n = p.games.length;
+    const reg = p.games.filter((g) => g.registered_at).length;
+    const price = Number(data.config.price);
+    const paidGames = p.paid_at ? (p.paid_games || 0) : 0;
+    const owe = Math.max(0, n - paidGames) * price;
+    return { n, reg, value: n * price, paidGames, owe, paidFull: p.paid_at && paidGames >= n, paidPartial: p.paid_at && paidGames < n };
+  }
+
+  function render() {
+    const c = data.config, price = Number(c.price);
+    const infos = data.players.map(personInfo);
+    const totalGames = infos.reduce((s, i) => s + i.n, 0);
+    const totalReg = infos.reduce((s, i) => s + i.reg, 0);
+    const received = infos.reduce((s, i) => s + Math.min(i.paidGames, i.n) * price, 0);
+    const toReceive = infos.reduce((s, i) => s + i.owe, 0);
+    const tiles = [
+      ["participantes", data.players.length, ""],
+      ["jogos", totalGames, ""],
+      ["total do bolão", brl(totalGames * price), "gold"],
+      ["recebido", brl(received), "green"],
+      ["a receber", brl(toReceive), toReceive ? "red" : "green"],
+      ["registrados na Caixa", `${totalReg}/${totalGames}`, "", totalGames ? totalReg / totalGames : 0],
+    ];
+    const t = $("tiles"); t.innerHTML = "";
+    for (const [label, val, cls, frac] of tiles) {
+      const d = el("div", "tile " + cls); d.append(el("b", null, val), label);
+      if (frac !== undefined) { const bar = el("div", "bar"), i = el("i"); i.style.width = (frac * 100) + "%"; bar.append(i); d.append(bar); }
+      t.append(d);
+    }
+
+    // configurações (não sobrescreve enquanto edita)
+    if (!render.cfgLoaded) {
+      $("cfgGames").value = c.games_per_player;
+      $("cfgPrice").value = Number(c.price);
+      const d = new Date(c.deadline);
+      const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      $("cfgDeadline").value = local;
+      render.cfgLoaded = true;
+    }
+    $("cfgInfo").textContent = `Código do bolão para os amigos: ${c.group_code} · Pix: ${c.pix_key}`;
+
+    renderPeople();
+  }
+
+  function renderPeople() {
+    const q = $("search").value.trim().toLowerCase();
+    const box = $("people"); box.innerHTML = "";
+    const price = Number(data.config.price);
+    let shown = 0;
+    data.players.forEach((p, idx) => {
+      const i = personInfo(p);
+      if (q && !p.name.toLowerCase().includes(q)) return;
+      if (filter === "unpaid" && i.paidFull) return;
+      if (filter === "unreg" && (i.n === 0 || i.reg >= i.n)) return;
+      shown++;
+
+      const card = el("div", "person" + (open.has(p.id) ? " open" : ""));
+      const head = el("div", "p-head");
+      const av = el("div", "avatar", p.name.trim().charAt(0).toUpperCase()); av.style.background = COLORS[idx % COLORS.length];
+      const nm = el("div", "p-name"); nm.append(el("b", null, p.name), el("div", null, `${i.n} ${i.n === 1 ? "jogo" : "jogos"} · ${brl(i.value)} · entrou ${fmtDate(p.created_at)}`));
+      const badges = el("div", "badges");
+      if (i.paidFull) badges.append(el("span", "badge b-paid", `✓ Pago ${fmtDate(p.paid_at)}`));
+      else if (i.paidPartial) badges.append(el("span", "badge b-part", `Pagou ${i.paidGames} · falta ${brl(i.owe)}`));
+      else if (i.n) badges.append(el("span", "badge b-unpaid", `Falta pagar ${brl(i.owe)}`));
+      if (i.n) badges.append(el("span", "badge " + (i.reg >= i.n ? "b-regall" : "b-reg"), `Caixa ${i.reg}/${i.n}`));
+      if (p.locked) badges.append(el("span", "badge b-lock", "PIN bloqueado"));
+      head.append(av, nm, badges);
+
+      const act = el("div", "p-actions");
+      const btn = (label, cls, fn) => { const b = el("button", "btn " + cls, label); b.type = "button"; b.onclick = fn; act.append(b); return b; };
+      btn(open.has(p.id) ? "▴ Esconder jogos" : "▾ Ver jogos", "btn-ghost", () => { open.has(p.id) ? open.delete(p.id) : open.add(p.id); renderPeople(); });
+      if (i.paidFull) btn("Desfazer pago", "btn-ghost", () => act_(p, "unpay", null, `Desfazer o pagamento de ${p.name}?`));
+      else btn(i.paidPartial ? `💰 Pagou o resto (${brl(i.owe)})` : `💰 Marcar pago (${brl(i.value)})`, "btn-green", () => act_(p, "pay"));
+      if (i.n && i.reg < i.n) btn("✓ Registrar todos", "btn-ghost", () => act_(p, "register_all", null, `Marcar os ${i.n} jogos de ${p.name} como registrados na Caixa?`));
+      if (i.reg) btn("Desmarcar registro", "btn-ghost", () => act_(p, "unregister_all", null, `Desmarcar TODOS os jogos de ${p.name} como registrados? Faça isso só se eles não estiverem na Caixa.`));
+      btn("📋 Cobrança", "btn-ghost", () => copyCharge(p, i));
+      btn("🔑 Novo PIN", "btn-ghost", () => {
+        const pin = prompt(`Novo PIN de 4 dígitos para ${p.name}:`);
+        if (pin !== null) act_(p, "reset_pin", pin.trim());
+      });
+      btn("✏️ Renomear", "btn-ghost", () => {
+        const nn = prompt("Novo nome:", p.name);
+        if (nn !== null && nn.trim() && nn.trim() !== p.name) act_(p, "rename", nn.trim());
+      });
+      btn("🗑 Excluir", "btn-red", () => act_(p, "delete", null, `Excluir ${p.name} e os ${i.n} jogos? Isso não pode ser desfeito.`));
+
+      const gl = el("div", "p-games");
+      if (!p.games.length) gl.append(el("div", "sub", "Nenhum jogo salvo."));
+      for (const g of p.games) {
+        const row = el("label", "g" + (g.registered_at ? " done" : ""));
+        const cb = el("input"); cb.type = "checkbox"; cb.checked = !!g.registered_at; cb.title = "Registrado na Caixa";
+        cb.onchange = async () => {
+          cb.disabled = true;
+          try {
+            const r = await rpc("bolao_mark", { p_admin: admin, p_game: g.game, p_registered: cb.checked });
+            if (!r.ok) throw new Error(r.error);
+            g.registered_at = cb.checked ? new Date().toISOString() : null;
+            render();
+          } catch (e) { cb.checked = !cb.checked; toast(e.message); cb.disabled = false; }
+        };
+        row.append(cb, el("span", null, g.game.split(",").join("  ")));
+        if (g.registered_at) row.append(el("small", null, `registrado ${fmtDate(g.registered_at)}`));
+        gl.append(row);
+      }
+      card.append(head, act, gl);
+      box.append(card);
+    });
+    if (!shown) box.append(el("div", "empty", data.players.length ? "Ninguém nesse filtro. 🎉" : "Ninguém entrou no bolão ainda."));
+  }
+
+  async function act_(p, action, value, confirmText) {
+    if (confirmText && !confirm(confirmText)) return;
+    try {
+      const r = await rpc("bolao_admin_player", { p_admin: admin, p_player: p.id, p_action: action, p_value: value });
+      if (!r.ok) throw new Error(r.error);
+      toast({ pay: "Pagamento marcado 💰", unpay: "Pagamento desfeito", register_all: "Jogos marcados como registrados",
+              unregister_all: "Registros desmarcados", reset_pin: `PIN de ${p.name} trocado`, rename: "Nome alterado", delete: `${p.name} excluído` }[action]);
+      await load();
+    } catch (e) { toast(e.message); }
+  }
+
+  function copyCharge(p, i) {
+    const owe = i.owe || i.value;
+    const text = `Oi ${p.name}! 🎆 Bolão da Virada: você tem ${i.n} jogos = ${brl(i.value)}` +
+      (i.paidPartial ? ` (falta ${brl(i.owe)})` : "") +
+      `.\nPix: ${data.config.pix_key}\nOu pague pelo QR Code na página do bolão: ${location.origin}${location.pathname.replace(/gerenciar\.html$/, "")}`;
+    navigator.clipboard.writeText(text).then(() => toast("Mensagem de cobrança copiada"), () => prompt("Copie a mensagem:", text));
+  }
+
+  // ---------- configurações ----------
+  $("cfgSave").onclick = async () => {
+    const games = parseInt($("cfgGames").value, 10), price = parseFloat($("cfgPrice").value);
+    const dl = $("cfgDeadline").value;
+    if (!dl) { showMsg("cfgMsg", "Informe a data e hora em que o bolão fecha.", "err"); return; }
+    try {
+      const r = await rpc("bolao_admin_config", { p_admin: admin, p_deadline: new Date(dl).toISOString(), p_games: games, p_price: price });
+      if (!r.ok) throw new Error(r.error);
+      showMsg("cfgMsg", "✓ Configurações salvas. A página dos amigos já usa os novos valores.", "ok");
+      render.cfgLoaded = false; await load();
+    } catch (e) { showMsg("cfgMsg", e.message, "err"); }
+  };
+
+  // ---------- filtros / arquivos ----------
+  $("search").oninput = renderPeople;
+  $("chips").onclick = (e) => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    filter = b.dataset.f;
+    document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === b));
+    renderPeople();
+  };
+  function buildTxt(onlyPending) {
+    const blocks = [];
+    for (const p of data.players) {
+      const gs = p.games.filter((g) => !onlyPending || !g.registered_at).map((g) => g.game);
+      if (gs.length) blocks.push([p.name.replace(/,/g, " "), ...gs].join("\r\n"));
+    }
+    return blocks.join("\r\n\r\n") + "\r\n";
+  }
+  function download(text, name) {
+    const a = el("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" })); a.download = name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  $("dlAll").onclick = () => download(buildTxt(false), "Jogos.txt");
+  $("dlPending").onclick = () => download(buildTxt(true), "Jogos-faltando.txt");
+  $("reload").onclick = () => load().then(() => toast("Atualizado")).catch((e) => toast(e.message));
+
+  // ---------- entrada ----------
+  async function enter(code) {
+    admin = code;
+    await load();
+    localStorage.setItem(LS_ADMIN, code);
+    $("loginCard").classList.add("hidden"); $("app").classList.remove("hidden"); $("logout").classList.remove("hidden");
+  }
+  $("loginForm").onsubmit = async (e) => {
+    e.preventDefault();
+    try { await enter($("admin").value.trim()); } catch (err) { showMsg("loginMsg", err.message, "err"); }
+  };
+  $("logout").onclick = (e) => { e.preventDefault(); localStorage.removeItem(LS_ADMIN); location.reload(); };
+  setInterval(() => { if (data && !document.hidden && !document.activeElement.matches("input")) load().catch(() => {}); }, 30000);
+
+  const saved = localStorage.getItem(LS_ADMIN);
+  if (saved) enter(saved).catch(() => localStorage.removeItem(LS_ADMIN));
+})();
+</script>
+</body>
+</html>
