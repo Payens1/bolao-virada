@@ -77,6 +77,8 @@
   .hidden { display: none !important; }
   .res-form { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 10px; align-items: end; }
   @media (max-width: 640px) { .res-form { grid-template-columns: 1fr 1fr; } .res-form .wide { grid-column: 1 / -1; } }
+  .auto-row { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 14px; font-weight: 650; color: var(--ink); cursor: pointer; }
+  .auto-row input { width: 18px; height: 18px; flex: none; accent-color: var(--green); }
   .fetch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .msg.info { background: #eaf1fd; color: #1e4fa8; }
   .res-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
@@ -138,6 +140,7 @@
         <input id="resConc" type="number" value="3100" min="1" inputmode="numeric" style="width:110px">
         <button class="btn btn-green" id="resFetch" type="button">🔎 Buscar resultado na Caixa</button>
       </div>
+      <label class="auto-row"><input type="checkbox" id="resAuto"> 🔁 Consultar automaticamente a cada 10 s e publicar sozinho quando sair (ligue no dia do sorteio e deixe esta página aberta)</label>
       <div class="msg" id="fetchMsg"></div>
       <div class="res-form" style="margin-top:12px">
         <div class="wide"><label for="resNums">Números sorteados</label><input id="resNums" placeholder="ex.: 04 15 23 38 41 57" inputmode="numeric" autocomplete="off"></div>
@@ -335,32 +338,80 @@
       throw new Error(`O concurso ${conc} ainda não tem resultado publicado. Se o sorteio já aconteceu, espere alguns minutos e tente de novo (ou digite à mão).`);
     throw new Error("Não consegui buscar o resultado (" + errors.join(" · ") + "). Tente de novo em alguns minutos ou digite à mão.");
   }
+  // busca o concurso e preenche o formulário; devolve o que achou
+  async function fetchAndFill(conc) {
+    const r = await fetchResult(conc);
+    if (Number(r.numero) !== conc) throw new Error(`A resposta veio do concurso ${r.numero}, não do ${conc}. O sorteio ainda não deve ter saído.`);
+    const nums = r.dezenas.map(Number);
+    if (nums.length !== 6) throw new Error(`O concurso ${conc} ainda não tem as dezenas divulgadas.`);
+    $("resNums").value = nums.map((n) => String(n).padStart(2, "0")).join(" ");
+    const ids = { 1: "prSena", 2: "prQuina", 3: "prQuadra" };
+    const desc = []; let pending = !r.faixas.length;
+    for (const f of r.faixas) {
+      if (!ids[f.faixa]) continue;
+      const v = Number(f.valor) || 0;
+      $(ids[f.faixa]).value = v > 0 ? v.toFixed(2) : "";
+      if (!v && f.ganhadores > 0) pending = true;
+      desc.push(`${7 - f.faixa} acertos: ${f.ganhadores} ganhadores${v ? " · " + brl(v) : ""}`);
+    }
+    if (r.faixas.filter((f) => ids[f.faixa]).length < 3) pending = true;
+    return { nums, pending, text: `Concurso ${r.numero} (${r.data}), fonte: ${r.src}. ${desc.join(" | ") || "rateio ainda não divulgado"}` };
+  }
   $("resFetch").onclick = async () => {
     const conc = parseInt($("resConc").value, 10);
     if (!conc) { showMsg("fetchMsg", "Informe o número do concurso.", "err"); return; }
     const b = $("resFetch"); b.disabled = true; b.textContent = "Buscando…";
     try {
-      const r = await fetchResult(conc);
-      if (Number(r.numero) !== conc) throw new Error(`A resposta veio do concurso ${r.numero}, não do ${conc}. O sorteio ainda não deve ter saído.`);
-      const nums = r.dezenas.map(Number);
-      if (nums.length !== 6) throw new Error(`O concurso ${conc} ainda não tem as dezenas divulgadas.`);
-      $("resNums").value = nums.map((n) => String(n).padStart(2, "0")).join(" ");
-      const ids = { 1: "prSena", 2: "prQuina", 3: "prQuadra" };
-      const desc = [];
-      let pending = false;
-      for (const f of r.faixas) {
-        if (!ids[f.faixa]) continue;
-        const v = Number(f.valor) || 0;
-        $(ids[f.faixa]).value = v > 0 ? v.toFixed(2) : "";
-        if (!v && f.ganhadores > 0) pending = true;
-        desc.push(`${7 - f.faixa} acertos: ${f.ganhadores} ganhadores${v ? " · " + brl(v) : ""}`);
-      }
-      if (!r.faixas.length) pending = true;
-      showMsg("fetchMsg", `✓ Concurso ${r.numero} (${r.data}), fonte: ${r.src}. ${desc.join(" | ")}` +
-        (pending ? " ⚠️ O rateio ainda não saiu por completo: salve agora e busque de novo mais tarde para atualizar os prêmios." : "") +
-        " Confira e clique em “Salvar resultado e conferir”.", pending ? "info" : "ok");
+      const f = await fetchAndFill(conc);
+      showMsg("fetchMsg", "✓ " + f.text + (f.pending ? " ⚠️ O rateio ainda não saiu por completo: salve agora e busque de novo mais tarde." : "") +
+        " Confira e clique em “Salvar resultado e conferir”.", f.pending ? "info" : "ok");
     } catch (e) { showMsg("fetchMsg", e.message, "err"); }
     finally { b.disabled = false; b.textContent = "🔎 Buscar resultado na Caixa"; }
+  };
+
+  // ---------- consulta automática ----------
+  const LS_AUTO = "bolao26.autoResult";
+  let autoTimer = null, autoBusy = false, autoTries = 0;
+  const money = (id) => { const x = parseFloat($(id).value); return isFinite(x) && x > 0 ? x : null; };
+  function sameAsSaved(nums) {
+    const c = data.config;
+    const eq = (a, b) => (Number(a) || null) === (Number(b) || null);
+    return c.result && c.result.join(",") === [...nums].sort((a, b) => a - b).join(",") &&
+      eq(c.prize_sena, money("prSena")) && eq(c.prize_quina, money("prQuina")) && eq(c.prize_quadra, money("prQuadra"));
+  }
+  async function autoTick() {
+    if (autoBusy) return; autoBusy = true; autoTries++;
+    const conc = parseInt($("resConc").value, 10);
+    const hora = new Date().toLocaleTimeString("pt-BR");
+    try {
+      render.resLoaded = true;   // não deixar o load() apagar o que veio da API
+      const f = await fetchAndFill(conc);
+      if (!sameAsSaved(f.nums)) {
+        const r = await rpc("bolao_admin_result", { p_admin: admin, p_numbers: f.nums, p_sena: money("prSena"), p_quina: money("prQuina"), p_quadra: money("prQuadra") });
+        if (!r.ok) throw new Error(r.error);
+        await load();
+        toast("🎯 Resultado salvo automaticamente!");
+      }
+      if (f.pending) {
+        showMsg("fetchMsg", `🔁 ${hora}: ✓ resultado salvo e publicado. ${f.text}. Esperando o rateio completo, consultando a cada 10 s…`, "info");
+      } else {
+        showMsg("fetchMsg", `✓ ${hora}: resultado e prêmios completos, salvos e publicados. ${f.text}. Consulta automática desligada.`, "ok");
+        setAuto(false);
+      }
+    } catch (e) {
+      showMsg("fetchMsg", `🔁 ${hora}: ${e.message.replace(/ Se o sorteio.*$/, "")} Tentando de novo em 10 s… (consulta nº ${autoTries})`, "info");
+    } finally { autoBusy = false; }
+  }
+  function setAuto(on) {
+    $("resAuto").checked = on;
+    clearInterval(autoTimer); autoTimer = null; autoTries = 0;
+    if (on) { localStorage.setItem(LS_AUTO, "1"); autoTick(); autoTimer = setInterval(autoTick, 10000); }
+    else localStorage.removeItem(LS_AUTO);
+  }
+  $("resAuto").onchange = () => {
+    if ($("resAuto").checked && !confirm("Ligar a consulta automática? A cada 10 s a página consulta a Caixa e, quando o resultado sair, SALVA SOZINHA e publica a conferência para todos. Deixe esta página aberta.")) { $("resAuto").checked = false; return; }
+    setAuto($("resAuto").checked);
+    if (!$("resAuto").checked) showMsg("fetchMsg", "Consulta automática desligada.", "ok");
   };
 
   $("resSave").onclick = async () => {
@@ -368,7 +419,6 @@
     if (nums.length !== 6 || new Set(nums).size !== 6 || nums.some((n) => n < 1 || n > 60)) {
       showMsg("resMsg", "Digite 6 números diferentes de 01 a 60.", "err"); return;
     }
-    const money = (id) => { const x = parseFloat($(id).value); return isFinite(x) && x > 0 ? x : null; };
     if (!confirm(`Lançar o resultado ${nums.map((n) => String(n).padStart(2, "0")).join(" ")}? Todo mundo vai ver a conferência na página.`)) return;
     try {
       const r = await rpc("bolao_admin_result", { p_admin: admin, p_numbers: nums, p_sena: money("prSena"), p_quina: money("prQuina"), p_quadra: money("prQuadra") });
@@ -515,6 +565,7 @@
     await load();
     localStorage.setItem(LS_ADMIN, code);
     $("loginCard").classList.add("hidden"); $("app").classList.remove("hidden"); $("logout").classList.remove("hidden");
+    if (localStorage.getItem(LS_AUTO) && !autoTimer) setAuto(true);
   }
   $("loginForm").onsubmit = async (e) => {
     e.preventDefault();
