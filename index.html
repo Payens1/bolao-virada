@@ -197,6 +197,9 @@
   .person .vl { font-weight: 800; color: var(--green-dark); font-variant-numeric: tabular-nums; }
   .person .tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
   .tagb { font-size: 11px; font-weight: 750; padding: 3px 7px; border-radius: 999px; white-space: nowrap; }
+  .stale-note { display: none; background: #fff4d9; color: #7a5200; border-radius: 10px; padding: 11px 13px; font-size: 14.5px; font-weight: 650; line-height: 1.4; }
+  #pixCard.stale .stale-note { display: block; }
+  #pixCard.stale #payStatus, #pixCard.stale #pixBox { display: none; }
   .tag-paid { background: var(--green-bg); color: var(--green-dark); }
   .tag-reg { background: #eaf1fd; color: #1e4fa8; }
   .tag-regall { background: #0f1d33; color: var(--gold2); }
@@ -376,6 +379,7 @@
 
   <section class="card hidden" id="pixCard">
     <h2>💸 Pagamento via Pix</h2>
+    <div class="stale-note" id="staleNote"></div>
     <div class="pay-status" id="payStatus"></div>
     <div class="pix" id="pixBox">
       <div class="qr" id="qr" aria-label="QR Code do Pix"></div>
@@ -626,6 +630,10 @@
     $("mbValue").textContent = brl(total);
     $("mbCalc").textContent = `${ready} ${ready === 1 ? "jogo" : "jogos"} × ${brl(PRICE)}`;
     $("barFill").style.width = (ready / N * 100) + "%";
+    // tela diferente do que está salvo: não mostra um Pix com valor antigo
+    const stale = dirty && !closed() && savedCount > 0 && ready !== savedCount;
+    $("pixCard").classList.toggle("stale", stale);
+    if (stale) $("staleNote").textContent = `⚠️ Na tela você tem ${ready} ${ready === 1 ? "jogo" : "jogos"}, mas ainda estão salvos ${savedCount}. Toque em Salvar para atualizar o valor do Pix.`;
     $("dirtyTxt").textContent = dirty ? "· não salvo" : "· salvo ✓";
     $("saveBtn").disabled = !dirty || problems > 0 || closed();
     $("saveBtn").textContent = closed() ? "Encerrado" : (problems > 0 ? "Corrija os jogos" : "Salvar");
@@ -811,7 +819,14 @@
     syncLocked(allList.filter((r) => normName(r.player) === me));
     // o organizador pode ter confirmado o pagamento enquanto a página estava aberta
     const mine = allList.find((r) => normName(r.player) === me);
-    if (mine && mine.paid && !(paidAt && paidGames >= savedCount)) { paidAt = paidAt || new Date().toISOString(); paidGames = savedCount; renderPix(); }
+    if (mine) {
+      const onServer = allList.filter((r) => normName(r.player) === me).length;
+      const before = [savedCount, paidGames, paidAt].join();
+      savedCount = onServer;
+      if (mine.paid) { if (!paidAt || paidGames < onServer) { paidAt = paidAt || new Date().toISOString(); paidGames = onServer; } }
+      else if (paidAt && paidGames >= onServer) { paidAt = null; paidGames = 0; }   // o organizador desfez o pagamento
+      if (before !== [savedCount, paidGames, paidAt].join()) renderPix();
+    }
     renderPeople();
     renderResult();
   }
@@ -1125,7 +1140,9 @@
     for (let i = 0; i < N; i++) tidy(i);
     const { ready, problems } = renderAll();
     if (problems) { showMsg($("saveMsg"), "Há jogos com problema (em vermelho ou incompletos). Corrija antes de salvar.", "err"); return; }
-    if (ready < N && !confirm(`Você preencheu ${ready} de ${N} jogos (${brl(ready * PRICE)}). Salvar assim mesmo? Dá para completar depois.`)) return;
+    if (ready < N && !confirm(`Você preencheu ${ready} de ${N} jogos (${brl(ready * PRICE)}). Salvar assim mesmo? Dá para completar depois.`)) {
+      showMsg($("saveMsg"), "⚠️ Nada foi salvo. Suas mudanças só valem depois de tocar em Salvar e confirmar.", "err"); return;
+    }
     $("saveBtn").disabled = true; $("saveBtn").textContent = "Salvando…";
     try {
       const games = rows.map((t) => quickKey(t) || "");

@@ -223,7 +223,7 @@
     const price = Number(data.config.price);
     const paidGames = p.paid_at ? (p.paid_games || 0) : 0;
     const owe = Math.max(0, n - paidGames) * price;
-    return { n, reg, value: n * price, paidGames, owe, paidFull: p.paid_at && paidGames >= n, paidPartial: p.paid_at && paidGames < n };
+    return { n, reg, value: n * price, paidGames, owe, refund: Math.max(0, paidGames - n) * price, paidFull: p.paid_at && paidGames >= n, paidPartial: p.paid_at && paidGames < n };
   }
 
   function render() {
@@ -231,7 +231,8 @@
     const infos = data.players.map(personInfo);
     const totalGames = infos.reduce((s, i) => s + i.n, 0);
     const totalReg = infos.reduce((s, i) => s + i.reg, 0);
-    const received = infos.reduce((s, i) => s + Math.min(i.paidGames, i.n) * price, 0);
+    const received = infos.reduce((s, i) => s + i.paidGames * price, 0);
+    const refund = infos.reduce((s, i) => s + i.refund, 0);
     const toReceive = infos.reduce((s, i) => s + i.owe, 0);
     const tiles = [
       ["participantes", data.players.length, ""],
@@ -239,6 +240,7 @@
       ["total do bolão", brl(totalGames * price), "gold"],
       ["recebido", brl(received), "green"],
       ["a receber", brl(toReceive), toReceive ? "red" : "green"],
+      ...(refund ? [["pago a mais (devolver)", brl(refund), "gold"]] : []),
       ["registrados na Caixa", `${totalReg}/${totalGames}`, "", totalGames ? totalReg / totalGames : 0],
     ];
     const t = $("tiles"); t.innerHTML = "";
@@ -455,8 +457,9 @@
       const nm = el("div", "p-name"); nm.append(el("b", null, p.name), el("div", null, `${i.n} ${i.n === 1 ? "jogo" : "jogos"} · ${brl(i.value)} · entrou ${fmtDate(p.created_at)}`));
       const badges = el("div", "badges");
       if (i.paidFull) badges.append(el("span", "badge b-paid", `✓ Pago ${fmtDate(p.paid_at)}`));
-      else if (i.paidPartial) badges.append(el("span", "badge b-part", `Pagou ${i.paidGames} · falta ${brl(i.owe)}`));
-      else if (i.n) badges.append(el("span", "badge b-unpaid", `Falta pagar ${brl(i.owe)}`));
+      if (i.refund) badges.append(el("span", "badge b-part", `Pagou ${i.paidGames}, tem ${i.n} · a mais ${brl(i.refund)}`));
+      if (i.paidPartial) badges.append(el("span", "badge b-part", `Pagou ${i.paidGames} · falta ${brl(i.owe)}`));
+      else if (i.n && !i.paidFull) badges.append(el("span", "badge b-unpaid", `Falta pagar ${brl(i.owe)}`));
       if (i.n) badges.append(el("span", "badge " + (i.reg >= i.n ? "b-regall" : "b-reg"), `Caixa ${i.reg}/${i.n}`));
       if (p.locked) badges.append(el("span", "badge b-lock", "PIN bloqueado"));
       head.append(av, nm, badges);
@@ -464,6 +467,7 @@
       const act = el("div", "p-actions");
       const btn = (label, cls, fn) => { const b = el("button", "btn " + cls, label); b.type = "button"; b.onclick = fn; act.append(b); return b; };
       btn(open.has(p.id) ? "▴ Esconder jogos" : "▾ Ver jogos", "btn-ghost", () => { open.has(p.id) ? open.delete(p.id) : open.add(p.id); renderPeople(); });
+      if (i.refund && i.n) btn(`↩ Devolvi ${brl(i.refund)}`, "btn-green", () => act_(p, "pay", null, `Confirmar que você devolveu ${brl(i.refund)} para ${p.name}? O pagamento passa a valer para ${i.n} jogos.`));
       if (i.paidFull) btn("Desfazer pago", "btn-ghost", () => act_(p, "unpay", null, `Desfazer o pagamento de ${p.name}?`));
       else btn(i.paidPartial ? `💰 Pagou o resto (${brl(i.owe)})` : `💰 Marcar pago (${brl(i.value)})`, "btn-green", () => act_(p, "pay"));
       if (i.n && i.reg < i.n) btn("✓ Registrar todos", "btn-ghost", () => act_(p, "register_all", null, `Marcar os ${i.n} jogos de ${p.name} como registrados na Caixa?`));
