@@ -633,7 +633,7 @@
     // tela diferente do que está salvo: não mostra um Pix com valor antigo
     const stale = dirty && !closed() && savedCount > 0 && ready !== savedCount;
     $("pixCard").classList.toggle("stale", stale);
-    if (stale) $("staleNote").textContent = `⚠️ Na tela você tem ${ready} ${ready === 1 ? "jogo" : "jogos"}, mas ainda estão salvos ${savedCount}. Toque em Salvar para atualizar o valor do Pix.`;
+    if (stale) $("staleNote").textContent = `⚠️ Na tela você tem ${ready} ${ready === 1 ? "jogo" : "jogos"}, mas ainda estão salvos ${savedCount}. Toque em Salvar para atualizar.`;
     $("dirtyTxt").textContent = dirty ? "· não salvo" : "· salvo ✓";
     $("saveBtn").disabled = !dirty || problems > 0 || closed();
     $("saveBtn").textContent = closed() ? "Encerrado" : (problems > 0 ? "Corrija os jogos" : "Salvar");
@@ -1061,13 +1061,17 @@
       st.className = "pay-status none"; st.textContent = "Salve seus jogos para ver o valor a pagar.";
     } else if (paidAt && owe === 0) {
       st.className = "pay-status ok"; st.textContent = `✓ Pagamento confirmado pelo organizador (${savedCount} jogos · ${brl(savedCount * PRICE)}). Valeu!`;
+    } else if (savedCount < N) {
+      const f = N - savedCount;
+      st.className = "pay-status none"; st.textContent = `🔒 O Pix aparece quando você salvar os ${N} jogos. Você tem ${savedCount}, ${f === 1 ? "falta 1" : `faltam ${f}`}.`;
     } else if (paidAt) {
       st.className = "pay-status wait"; st.textContent = `Você já pagou ${paidGames} jogos. Depois disso salvou mais: falta ${brl(owe)}.`;
     } else {
       st.className = "pay-status wait"; st.textContent = `Aguardando pagamento: ${savedCount} jogos × ${brl(PRICE)} = ${brl(owe)}.`;
     }
-    $("pixBox").classList.toggle("hidden", owe === 0);
-    if (owe === 0) return;
+    const hidePix = owe === 0 || savedCount < N;   // Pix só com todos os jogos salvos
+    $("pixBox").classList.toggle("hidden", hidePix);
+    if (hidePix) return;
     $("pixVal").textContent = brl(owe);
     const code = pixPayload(owe);
     $("copyPix").dataset.code = code;
