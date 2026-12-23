@@ -168,6 +168,9 @@
   .ball.on { background: radial-gradient(circle at 32% 28%, #4fe0a0, var(--green) 50%, #0b6b42); color: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.15); }
   .ball.badn { background: var(--red); color: #fff; }
   .ball.part { background: #fff; border: 1.5px dashed #b8b09a; color: var(--muted); }
+  .clear-one { margin-left: auto; border: 0; background: none; color: #9b2323; font-size: 13px; font-weight: 700; padding: 8px 6px; margin-block: -4px;
+               border-radius: 8px; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+  .clear-one:hover { background: var(--red-bg); }
   .status { font-size: 13px; color: var(--muted); }
   .status.ok { color: var(--green); font-weight: 700; }
   .status.bad { color: var(--red); font-weight: 700; }
@@ -279,6 +282,7 @@
     .icon-btn { width: 36px; height: 40px; font-size: 16px; }
     .game-top { gap: 6px; }
     .game-bottom { padding-left: 0; }
+    .clear-one { font-size: 16px; padding: 6px 5px; } .clear-one span { display: none; }
   }
   @media (max-width: 380px) { .lotto span { width: 36px; height: 36px; font-size: 14px; } .card { padding: 15px; } .ticket-head { margin: 0 -15px 16px; } }
 </style>
@@ -554,7 +558,8 @@
           <button class="icon-btn" type="button" data-act="rand" title="Sortear este jogo" aria-label="Sortear jogo ${i + 1}">🎲</button>
           <button class="icon-btn" type="button" data-act="grid" title="Escolher na cartela" aria-label="Cartela do jogo ${i + 1}">▦</button>
         </div>
-        <div class="game-bottom"><div class="balls"></div><span class="status"></span></div>`;
+        <div class="game-bottom"><div class="balls"></div><span class="status"></span>
+          <button class="clear-one hidden" type="button" title="Limpar só este jogo" aria-label="Limpar jogo ${i + 1}">✕<span> Limpar</span></button></div>`;
       const input = g.querySelector("input");
       input.value = rows[i] || "";
       input.addEventListener("input", (e) => onType(i, input, e));
@@ -563,6 +568,7 @@
       input.addEventListener("paste", (e) => onPaste(i, e));
       g.querySelector('[data-act="rand"]').addEventListener("click", () => { setRow(i, randomGame(i)); toast(`Jogo ${i + 1} sorteado`); });
       g.querySelector('[data-act="grid"]').addEventListener("click", () => openSheet(i));
+      g.querySelector(".clear-one").addEventListener("click", () => { if (locked.has(i)) return; setRow(i, ""); toast(`Jogo ${i + 1} limpo. Toque em Salvar para valer.`); });
       if (locked.has(i)) {
         input.readOnly = true; input.tabIndex = -1;
         input.title = "Este jogo já foi jogado na Caixa e não pode ser trocado";
@@ -580,6 +586,7 @@
     const ev = evaluate(i);
     const cls = { ok: "ok", invalid: "bad", dupOwn: "bad", conflict: "bad", partial: "warn" }[ev.state] || "";
     g.className = "game " + cls + (locked.has(i) ? " locked" : "");
+    g.querySelector(".clear-one").classList.toggle("hidden", !rows[i] || locked.has(i) || !!closed());
     const balls = g.querySelector(".balls");
     balls.innerHTML = "";
     const shown = ev.state === "empty" ? [] : ev.nums;
