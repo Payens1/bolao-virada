@@ -197,6 +197,20 @@
   .person .vl { font-weight: 800; color: var(--green-dark); font-variant-numeric: tabular-nums; }
   .person .tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
   .tagb { font-size: 11px; font-weight: 750; padding: 3px 7px; border-radius: 999px; white-space: nowrap; }
+  /* ---------- divisão do prêmio ---------- */
+  .sp-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .sp-chip { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 12px; padding: 7px 11px; font-size: 13px; font-weight: 700; cursor: pointer; text-align: left; line-height: 1.3; touch-action: manipulation; }
+  .sp-chip small { display: block; font-weight: 500; color: var(--muted); }
+  .sp-chip.on { border-color: var(--gold-deep); background: #fff4d1; }
+  .sp-list { display: grid; gap: 8px; margin-top: 12px; }
+  .sp-row { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; }
+  .sp-row.me { border-color: var(--gold-deep); background: #fffaf0; }
+  .sp-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .sp-top .who { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sp-top .val { font-weight: 850; color: var(--green-dark); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sp-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .sp-bar { height: 6px; border-radius: 9px; background: #efe9da; overflow: hidden; margin-top: 6px; }
+  .sp-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); }
   .stale-note { display: none; background: #fff4d9; color: #7a5200; border-radius: 10px; padding: 11px 13px; font-size: 14.5px; font-weight: 650; line-height: 1.4; }
   #pixCard.stale .stale-note { display: block; }
   #pixCard.stale #payStatus, #pixCard.stale #pixBox { display: none; }
@@ -404,6 +418,19 @@
     </div>
     <div class="people" id="people"></div>
     <div class="pool-total"><span>Total do bolão</span><b id="poolTotal">R$ 0,00</b></div>
+  </section>
+
+  <!-- DIVISÃO DO PRÊMIO -->
+  <section class="card hidden" id="splitCard">
+    <h2 id="spTitle">🏆 E se a gente ganhar?</h2>
+    <p class="sub" id="spSub"></p>
+    <div id="spSim">
+      <div class="sp-chips" id="spChips"></div>
+      <label for="spValue">Ou digite o prêmio do bolão (R$)</label>
+      <input class="field" id="spValue" inputmode="numeric" autocomplete="off">
+    </div>
+    <div class="sp-list" id="spList"></div>
+    <p class="sub" id="spNote" style="margin:12px 0 0"></p>
   </section>
 
   <footer>Bolão entre amigos · os jogos ficam salvos online<br>Boa sorte e feliz 2027! 🍀</footer>
@@ -918,7 +945,58 @@
     r.append(miniBalls(key), hc);
     return r;
   }
+  // ---------- divisão do prêmio (proporcional aos jogos de cada um) ----------
+  // quina e quadra: valores pagos por jogo na Virada de 2025 (concurso 2955)
+  const SCENARIOS = [
+    { t: "Sena só nossa", s: "R$ 1 bilhão", v: 1e9 },
+    { t: "Sena com 6 ganhadores", s: "R$ 166,7 milhões", v: Math.round(1e9 / 6) },
+    { t: "1 quina", s: "R$ 11.931 em 2025", v: 11931 },
+    { t: "1 quadra", s: "R$ 216 em 2025", v: 216 },
+  ];
+  let simPrize = SCENARIOS[0].v;
+  SCENARIOS.forEach((c) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "sp-chip"; b.dataset.v = c.v; b.textContent = c.t;
+    const sm = document.createElement("small"); sm.textContent = c.s; b.append(sm);
+    b.addEventListener("click", () => { simPrize = c.v; $("spValue").value = c.v.toLocaleString("pt-BR"); renderSplit(); });
+    $("spChips").append(b);
+  });
+  $("spValue").value = simPrize.toLocaleString("pt-BR");
+  $("spValue").addEventListener("input", () => {
+    simPrize = Number($("spValue").value.replace(/,\d*$/, "").replace(/\D/g, "").slice(0, 11)) || 0;
+    $("spValue").value = simPrize ? simPrize.toLocaleString("pt-BR") : "";
+    renderSplit();
+  });
+  function wonTotal() {
+    const h = (INFO && INFO.hits) || {}, n = (k) => Number(h[k] || 0), v = (x) => Number(x) || 0;
+    return n(6) * v(INFO.prize_sena) + n(5) * v(INFO.prize_quina) + n(4) * v(INFO.prize_quadra);
+  }
+  function renderSplit() {
+    const card = $("splitCard"), done = !!(INFO && INFO.result), real = done ? wonTotal() : 0;
+    // depois do sorteio só aparece se houver prêmio com valor divulgado
+    if (!session || !session.name || !allList.length || (done && !real)) { card.classList.add("hidden"); return; }
+    card.classList.remove("hidden");
+    const total = done ? real : simPrize, me = normName(session.name);
+    $("spTitle").textContent = done ? "🏆 Divisão do prêmio" : "🏆 E se a gente ganhar?";
+    $("spSub").textContent = done ? `O bolão ganhou ${brl(total)}. Veja quanto fica para cada um:` : "Simule um prêmio e veja quanto ficaria para cada um.";
+    $("spSim").classList.toggle("hidden", done);
+    document.querySelectorAll(".sp-chip").forEach((b) => b.classList.toggle("on", Number(b.dataset.v) === simPrize));
+    const people = new Map();
+    for (const r of allList) { const p = people.get(r.player) || { n: 0, paid: r.paid }; p.n++; people.set(r.player, p); }
+    const box = $("spList"); box.innerHTML = "";
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
+    for (const [name, p] of [...people].sort((a, b) => b[1].n - a[1].n)) {
+      const frac = p.n / allList.length, mine = normName(name) === me;
+      const row = mk("div", "sp-row" + (mine ? " me" : "")), top = mk("div", "sp-top"), bar = mk("div", "sp-bar"), fill = document.createElement("i");
+      top.append(mk("span", "who", name + (mine ? " (você)" : "")), mk("span", "val", brl(total * frac)));
+      fill.style.width = frac * 100 + "%"; bar.append(fill);
+      row.append(top, mk("div", "sp-sub", `${p.n} de ${allList.length} jogos · ${(frac * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%${p.paid ? "" : " · ⏳ falta pagar"}`), bar);
+      box.append(row);
+    }
+    $("spNote").textContent = `Cada jogo vale uma cota: quem tem mais jogos recebe mais, não importa de quem foi o jogo premiado. Cada cota ${done ? "vale" : "valeria"} ${brl(total / allList.length)}.`
+      + (done ? "" : " É só uma simulação: as cotas mudam conforme mais gente entra, e o prêmio real depende de quantos ganharem.");
+  }
   function renderResult() {
+    renderSplit();
     const card = $("resultCard");
     if (!INFO || !INFO.result) { card.classList.add("hidden"); return; }
     card.classList.remove("hidden");
@@ -1173,7 +1251,7 @@
     if (dirty && !confirm("Há alterações não salvas. Sair mesmo assim? (Elas ficam guardadas neste aparelho)")) return;
     session = null; rows = []; others.clear(); serverConflicts.clear();
     $("pin").value = "";
-    ["gamesCard", "peopleCard", "pixCard"].forEach((id) => $(id).classList.add("hidden"));
+    ["gamesCard", "peopleCard", "pixCard", "splitCard"].forEach((id) => $(id).classList.add("hidden"));
     $("savebar").classList.remove("show");
     $("loginCard").classList.remove("hidden");
     hideMsg($("saveMsg"));
