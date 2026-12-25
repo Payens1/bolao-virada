@@ -209,6 +209,7 @@
   .sp-top .who { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sp-top .val { font-weight: 850; color: var(--green-dark); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .sp-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .sp-ext { font-size: 13px; font-weight: 650; color: var(--green-dark); text-align: right; }
   .sp-bar { height: 6px; border-radius: 9px; background: #efe9da; overflow: hidden; margin-top: 6px; }
   .sp-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); }
   .stale-note { display: none; background: #fff4d9; color: #7a5200; border-radius: 10px; padding: 11px 13px; font-size: 14.5px; font-weight: 650; line-height: 1.4; }
@@ -428,6 +429,7 @@
       <div class="sp-chips" id="spChips"></div>
       <label for="spValue">Ou digite o prêmio do bolão (R$)</label>
       <input class="field" id="spValue" inputmode="numeric" autocomplete="off">
+      <div class="sp-ext" id="spValueExt"></div>
     </div>
     <div class="sp-list" id="spList"></div>
     <p class="sub" id="spNote" style="margin:12px 0 0"></p>
@@ -953,6 +955,20 @@
     { t: "1 quina", s: "R$ 11.931 em 2025", v: 11931 },
     { t: "1 quadra", s: "R$ 216 em 2025", v: 216 },
   ];
+  // 166666667 -> "166 milhões e 666 mil reais" (a partir de 1 milhão ignora o que vem depois do mil)
+  function extenso(v) {
+    const n = Math.floor(Math.round(v * 100) / 100);
+    if (n < 1000) return "";
+    const bi = Math.floor(n / 1e9), mi = Math.floor(n / 1e6) % 1000, mil = Math.floor(n / 1e3) % 1000, un = n % 1000;
+    const parts = [];
+    if (bi) parts.push(`${bi} ${bi === 1 ? "bilhão" : "bilhões"}`);
+    if (mi) parts.push(`${mi} ${mi === 1 ? "milhão" : "milhões"}`);
+    if (mil) parts.push(mil === 1 ? "mil" : `${mil} mil`);
+    if (un && n < 1e6) parts.push(String(un));
+    const last = parts.pop();
+    return (parts.length ? parts.join(", ") + " e " : "") + last + (/lh(ão|ões)$/.test(last) ? " de reais" : " reais");
+  }
+  const brlExt = (v) => brl(v) + (v >= 1e6 ? ` (${extenso(v)})` : "");
   let simPrize = SCENARIOS[0].v;
   SCENARIOS.forEach((c) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "sp-chip"; b.dataset.v = c.v; b.textContent = c.t;
@@ -977,8 +993,9 @@
     card.classList.remove("hidden");
     const total = done ? real : simPrize, me = normName(session.name);
     $("spTitle").textContent = done ? "🏆 Divisão do prêmio" : "🏆 E se a gente ganhar?";
-    $("spSub").textContent = done ? `O bolão ganhou ${brl(total)}. Veja quanto fica para cada um:` : "Simule um prêmio e veja quanto ficaria para cada um.";
+    $("spSub").textContent = done ? `O bolão ganhou ${brlExt(total)}. Veja quanto fica para cada um:` : "Simule um prêmio e veja quanto ficaria para cada um.";
     $("spSim").classList.toggle("hidden", done);
+    $("spValueExt").textContent = extenso(simPrize);
     document.querySelectorAll(".sp-chip").forEach((b) => b.classList.toggle("on", Number(b.dataset.v) === simPrize));
     const people = new Map();
     for (const r of allList) { const p = people.get(r.player) || { n: 0, paid: r.paid }; p.n++; people.set(r.player, p); }
@@ -989,10 +1006,10 @@
       const row = mk("div", "sp-row" + (mine ? " me" : "")), top = mk("div", "sp-top"), bar = mk("div", "sp-bar"), fill = document.createElement("i");
       top.append(mk("span", "who", name + (mine ? " (você)" : "")), mk("span", "val", brl(total * frac)));
       fill.style.width = frac * 100 + "%"; bar.append(fill);
-      row.append(top, mk("div", "sp-sub", `${p.n} de ${allList.length} jogos · ${(frac * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%${p.paid ? "" : " · ⏳ falta pagar"}`), bar);
+      row.append(top, mk("div", "sp-ext", extenso(total * frac)), mk("div", "sp-sub", `${p.n} de ${allList.length} jogos · ${(frac * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%${p.paid ? "" : " · ⏳ falta pagar"}`), bar);
       box.append(row);
     }
-    $("spNote").textContent = `Cada jogo vale uma cota: quem tem mais jogos recebe mais, não importa de quem foi o jogo premiado. Cada cota ${done ? "vale" : "valeria"} ${brl(total / allList.length)}.`
+    $("spNote").textContent = `Cada jogo vale uma cota: quem tem mais jogos recebe mais, não importa de quem foi o jogo premiado. Cada cota ${done ? "vale" : "valeria"} ${brlExt(total / allList.length)}.`
       + (done ? "" : " É só uma simulação: as cotas mudam conforme mais gente entra, e o prêmio real depende de quantos ganharem.");
   }
   function renderResult() {
@@ -1018,11 +1035,11 @@
       add("big", c(6) ? "🤑 FIZEMOS A SENA!!!" : c(5) ? "🎉 GANHAMOS NA QUINA!" : "🎉 GANHAMOS NA QUADRA!");
       add("line", [c(6) && `${c(6)} sena`, c(5) && `${c(5)} ${c(5) === 1 ? "quina" : "quinas"}`, c(4) && `${c(4)} ${c(4) === 1 ? "quadra" : "quadras"}`].filter(Boolean).join(" · ") + " no bolão");
       if (total) {
-        add("line", `Prêmio total do bolão: ${brl(total)}`).style.fontWeight = "800";
+        add("line", `Prêmio total do bolão: ${brlExt(total)}`).style.fontWeight = "800";
         if (logged) {
           const me = normName(session.name);
           const mine = allList.filter((r) => normName(r.player) === me).length;
-          if (mine) add("share", `Sua parte: ${brl(total * mine / allList.length)} (${mine} de ${allList.length} cotas)`);
+          if (mine) add("share", `Sua parte: ${brlExt(total * mine / allList.length)} · (${mine} de ${allList.length} cotas)`);
         }
       } else add("line", "O valor sai quando a Caixa divulgar o rateio.");
     } else {
