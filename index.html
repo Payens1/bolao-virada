@@ -201,6 +201,10 @@
   .sp-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .sp-chip { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 12px; padding: 7px 11px; font-size: 13px; font-weight: 700; cursor: pointer; text-align: left; line-height: 1.3; touch-action: manipulation; }
   .sp-chip small { display: block; font-weight: 500; color: var(--muted); }
+  .sp-lbl { font-size: 13px; font-weight: 700; color: var(--muted); margin: 12px 0 6px; }
+  .sp-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .sp-scale .sp-chip { text-align: center; font-size: 18px; font-weight: 850; padding: 10px 0; }
+  .sp-expl { margin-top: 8px; font-size: 13.5px; line-height: 1.45; }
   .sp-chip.on { border-color: var(--gold-deep); background: #fff4d1; }
   .sp-list { display: grid; gap: 8px; margin-top: 12px; }
   .sp-row { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; }
@@ -426,6 +430,10 @@
     <h2 id="spTitle">🏆 E se a gente ganhar?</h2>
     <p class="sub" id="spSub"></p>
     <div id="spSim">
+      <div class="sp-lbl">Quantos ganhadores na sena, contando com a gente?</div>
+      <div class="sp-scale" id="spScale" role="group" aria-label="Ganhadores da sena"></div>
+      <div class="sp-expl" id="spExpl"></div>
+      <div class="sp-lbl">Ou um prêmio menor</div>
       <div class="sp-chips" id="spChips"></div>
       <label for="spValue">Ou digite o prêmio do bolão (R$)</label>
       <input class="field" id="spValue" inputmode="numeric" autocomplete="off">
@@ -950,8 +958,6 @@
   // ---------- divisão do prêmio (proporcional aos jogos de cada um) ----------
   // quina e quadra: valores pagos por jogo na Virada de 2025 (concurso 2955)
   const SCENARIOS = [
-    { t: "Sena só nossa", s: "R$ 1 bilhão", v: 1e9 },
-    { t: "Sena com 6 ganhadores", s: "R$ 166,7 milhões", v: Math.round(1e9 / 6) },
     { t: "1 quina", s: "R$ 11.931 em 2025", v: 11931 },
     { t: "1 quadra", s: "R$ 216 em 2025", v: 216 },
   ];
@@ -969,11 +975,20 @@
     return (parts.length ? parts.join(", ") + " e " : "") + last + (/lh(ão|ões)$/.test(last) ? " de reais" : " reais");
   }
   const brlExt = (v) => brl(v) + (v >= 1e6 ? ` (${extenso(v)})` : "");
-  let simPrize = SCENARIOS[0].v;
+  // sena: prêmio estimado dividido entre 1 a 5 apostas ganhadoras, sendo uma delas a nossa
+  const SENA_TOTAL = 1e9, SENA_MAX = 5, senaPart = (k) => Math.round(SENA_TOTAL / k);
+  let simPrize = senaPart(1);
+  const pickPrize = (v) => { simPrize = v; $("spValue").value = v.toLocaleString("pt-BR"); renderSplit(); };
+  for (let k = 1; k <= SENA_MAX; k++) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "sp-chip"; b.dataset.v = senaPart(k); b.textContent = k;
+    b.setAttribute("aria-label", k === 1 ? "1 ganhador, só o nosso bolão" : `${k} ganhadores, contando o nosso bolão`);
+    b.addEventListener("click", () => pickPrize(senaPart(k)));
+    $("spScale").append(b);
+  }
   SCENARIOS.forEach((c) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "sp-chip"; b.dataset.v = c.v; b.textContent = c.t;
     const sm = document.createElement("small"); sm.textContent = c.s; b.append(sm);
-    b.addEventListener("click", () => { simPrize = c.v; $("spValue").value = c.v.toLocaleString("pt-BR"); renderSplit(); });
+    b.addEventListener("click", () => pickPrize(c.v));
     $("spChips").append(b);
   });
   $("spValue").value = simPrize.toLocaleString("pt-BR");
@@ -996,7 +1011,10 @@
     $("spSub").textContent = done ? `O bolão ganhou ${brlExt(total)}. Veja quanto fica para cada um:` : "Simule um prêmio e veja quanto ficaria para cada um.";
     $("spSim").classList.toggle("hidden", done);
     $("spValueExt").textContent = extenso(simPrize);
-    document.querySelectorAll(".sp-chip").forEach((b) => b.classList.toggle("on", Number(b.dataset.v) === simPrize));
+    document.querySelectorAll(".sp-chip").forEach((b) => { const on = Number(b.dataset.v) === simPrize; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    const k = [1, 2, 3, 4, 5].find((n) => senaPart(n) === simPrize);
+    $("spExpl").textContent = !k ? "" : k === 1 ? "🏆 Só a gente acertou: R$ 1 bilhão inteiro para o bolão."
+      : `🏆 ${k} senas: 1 nossa e ${k - 1} de ${k === 2 ? "outra aposta" : "outras apostas"}. R$ 1 bilhão ÷ ${k} = ${extenso(simPrize)} para o bolão.`;
     const people = new Map();
     for (const r of allList) { const p = people.get(r.player) || { n: 0, paid: r.paid }; p.n++; people.set(r.player, p); }
     const box = $("spList"); box.innerHTML = "";
